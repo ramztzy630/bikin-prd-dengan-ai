@@ -7,7 +7,7 @@ import { z } from 'zod';
 export const serverEnvSchema = z.object({
   // Fixed CIORA provider credentials
   CIORA_API_KEY: z
-    .string({ required_error: 'CIORA_API_KEY is required on the server' })
+    .string({ error: 'CIORA_API_KEY is required on the server' })
     .min(1, 'CIORA_API_KEY is required on the server')
     .refine(
       (val) => !val.includes('replace_with') && !val.includes('YOUR_KEY'),
@@ -15,7 +15,7 @@ export const serverEnvSchema = z.object({
     ),
   CIORA_BASE_URL: z
     .string()
-    .url('CIORA_BASE_URL must be a valid URL')
+    .url({ error: 'CIORA_BASE_URL must be a valid URL' })
     .default('https://ciora.id/v1'),
   CIORA_MODEL: z
     .string()
@@ -64,7 +64,7 @@ export function validateServerEnv(
   });
 
   if (!result.success) {
-    const formattedErrors = result.error.errors
+    const formattedErrors = result.error.issues
       .map((err) => `${err.path.join('.')}: ${err.message}`)
       .join('; ');
     throw new Error(`Environment validation failed: ${formattedErrors}`);
@@ -96,7 +96,7 @@ export function getPublicEnv(): PublicEnv {
   });
 
   if (!result.success) {
-    const formattedErrors = result.error.errors
+    const formattedErrors = result.error.issues
       .map((err) => `${err.path.join('.')}: ${err.message}`)
       .join('; ');
     throw new Error(`Public environment validation failed: ${formattedErrors}`);
