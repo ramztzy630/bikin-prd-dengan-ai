@@ -1,4 +1,4 @@
-# NEXUS PLANNER
+# BIKIN PRD DENGAN AI
 
 AI-powered project planning workspace. Turn a rough idea into a structured plan, visual workflow, and exportable project documentation.
 

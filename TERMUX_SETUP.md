@@ -55,8 +55,8 @@ Assuming the downloaded file is named `NEXUS-PLANNER-STARTER.zip`:
 ```bash
 mkdir -p ~/projects
 cd ~/projects
-unzip ~/storage/downloads/NEXUS-PLANNER-STARTER.zip -d nexus-planner
-cd ~/projects/nexus-planner
+unzip ~/storage/downloads/NEXUS-PLANNER-STARTER.zip -d bikin-prd-dengan-ai
+cd ~/projects/bikin-prd-dengan-ai
 ```
 
 If ZArchiver saved the file under a different name, replace the ZIP filename with the exact name shown in your Download folder.
@@ -137,14 +137,14 @@ Make sure `.env.local` and all real `.env` files are not listed as files to comm
 
 ## 7. Create a private GitHub repository and push
 
-The following creates a **private** repository named `nexus-planner` under the currently authenticated GitHub account, adds `origin`, and pushes the initial commit:
+The following creates a **private** repository named `bikin-prd-dengan-ai` under the currently authenticated GitHub account, adds `origin`, and pushes the initial commit:
 
 ```bash
 git add .
 git status --short
 git diff --cached
-git commit -m "chore: add NEXUS PLANNER project specification"
-gh repo create nexus-planner --private --source=. --remote=origin --push
+git commit -m "chore: add BIKIN PRD DENGAN AI project specification"
+gh repo create bikin-prd-dengan-ai --private --source=. --remote=origin --push
 ```
 
 If the repository already exists, do not run the create command again. Instead inspect:
@@ -157,18 +157,18 @@ gh repo view
 If no remote exists and you own the existing repository:
 
 ```bash
-git remote add origin https://github.com/ramztzy630/nexus-planner.git
+git remote add origin https://github.com/ramztzy630/bikin-prd-dengan-ai.git
 git push -u origin main
 ```
 
-Only use the URL above if the repository is actually named `nexus-planner` under your account.
+Only use the URL above if the repository is actually named `bikin-prd-dengan-ai` under your account.
 
 ## 8. Open the project in Antigravity
 
 From the project directory:
 
 ```bash
-cd ~/projects/nexus-planner
+cd ~/projects/bikin-prd-dengan-ai
 agy
 ```
 
@@ -248,7 +248,7 @@ git pull --ff-only
 ## 12. Vercel deployment (after the app exists)
 
 1. Sign in to Vercel.
-2. Import the private `nexus-planner` GitHub repository.
+2. Import the private `bikin-prd-dengan-ai` GitHub repository.
 3. Select the Next.js framework preset.
 4. Add environment variables in Vercel Project Settings → Environment Variables:
    - `CIORA_API_KEY` — newly rotated secret

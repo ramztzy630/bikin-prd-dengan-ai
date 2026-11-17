@@ -1,4 +1,4 @@
-# Product Brief — NEXUS PLANNER
+# Product Brief — BIKIN PRD DENGAN AI
 
 ## One-line pitch
 
@@ -10,7 +10,7 @@ People often have an app idea but do not know how to turn it into clear requirem
 
 ## Solution
 
-NEXUS PLANNER combines an AI planning assistant, a visual workflow canvas, and structured documentation generation in one workspace.
+BIKIN PRD DENGAN AI combines an AI planning assistant, a visual workflow canvas, and structured documentation generation in one workspace.
 
 ## Primary user journey
 

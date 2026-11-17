@@ -1,4 +1,4 @@
-# Product Requirements Document — NEXUS PLANNER
+# Product Requirements Document — BIKIN PRD DENGAN AI
 
 - Status: Draft for implementation
 - Product type: Full-stack web application
@@ -9,7 +9,7 @@
 
 ## 1. Product overview
 
-NEXUS PLANNER helps users convert rough software ideas into structured, editable project plans and agent-ready documentation. Its main workspace combines an AI planning assistant with a node-based workflow canvas inspired by the supplied dark workflow screenshot.
+BIKIN PRD DENGAN AI helps users convert rough software ideas into structured, editable project plans and agent-ready documentation. Its main workspace combines an AI planning assistant with a node-based workflow canvas inspired by the supplied dark workflow screenshot.
 
 The product is a planning/documentation tool, not an autonomous code execution environment.
 

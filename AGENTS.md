@@ -16,7 +16,7 @@ If a task conflicts with these documents, explain the conflict and ask before ma
 
 ## 2. Product constraints
 
-- This is NEXUS PLANNER: an AI project-planning and documentation web app.
+- This is BIKIN PRD DENGAN AI: an AI project-planning and documentation web app.
 - The main visual feature is a connected workflow canvas inspired by the supplied reference.
 - AI generates plans and documentation; it does not autonomously execute arbitrary code.
 - CIORA is the only configured AI provider for this application.
