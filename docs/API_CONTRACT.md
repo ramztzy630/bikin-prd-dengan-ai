@@ -99,7 +99,7 @@ Responses are always a JSON object (never a bare array). Collection keys are plu
 
 ## 3. Shared types
 
-These mirror the schema after the drafted (not yet applied) `supabase/migrations/20261118120000_api_support.sql`.
+These mirror the schema created by the actual migrations under `supabase/migrations/`: `20261118031219_0001_extensions_helpers.sql`, `20261118031223_0002_core_tables.sql`, `20261118031228_0003_project_content.sql`, `20261118031233_0004_workflow.sql`, `20261118031246_0005_rls_policies.sql`, `20261118082453_api_support.sql`, and `20261118085037_fix_shape_checks.sql`.
 
 ```ts
 type UUID = string;
@@ -881,7 +881,7 @@ Exact quotas should be tuned to the CIORA account limits.
 
 ## 13. Schema support and RPCs
 
-Covered by the single drafted migration `supabase/migrations/20261118120000_api_support.sql`. It is **not applied by this document**; the backend owns applying it.
+Covered by the migrations that actually exist under `supabase/migrations/`. Base schema comes from `20261118031219_0001_extensions_helpers.sql`, `20261118031223_0002_core_tables.sql`, `20261118031228_0003_project_content.sql`, `20261118031233_0004_workflow.sql`, and `20261118031246_0005_rls_policies.sql`. API support objects come from `20261118082453_api_support.sql`; `20261118085037_fix_shape_checks.sql` tightens the shape CHECK constraints. They are **not applied by this document**; the backend owns applying them.
 
 ### 13.1 Migration contents
 

@@ -64,11 +64,38 @@ describe('Public Environment Validation', () => {
     assert.equal(result.success, true);
   });
 
-  it('accepts valid Supabase URL format if provided', () => {
+  it('accepts the publishable key', () => {
+    const result = publicEnvSchema.safeParse({
+      NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_123',
+    });
+    assert.equal(result.success, true);
+  });
+
+  it('rejects the legacy anon key alone when the URL is set', () => {
     const result = publicEnvSchema.safeParse({
       NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
       NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon-token-123',
     });
-    assert.equal(result.success, true);
+    assert.equal(result.success, false);
+  });
+
+  it('rejects a URL without any Supabase key', () => {
+    const result = publicEnvSchema.safeParse({
+      NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
+    });
+    assert.equal(result.success, false);
+    assert.match(
+      result.error?.issues[0]?.message ?? '',
+      /NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is required/
+    );
+  });
+
+  it('rejects an invalid Supabase URL format', () => {
+    const result = publicEnvSchema.safeParse({
+      NEXT_PUBLIC_SUPABASE_URL: 'not-a-valid-url',
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_123',
+    });
+    assert.equal(result.success, false);
   });
 });
