@@ -10,7 +10,8 @@ import {
   FileText, 
   ShieldCheck, 
   Workflow, 
-  LayoutDashboard 
+  LayoutDashboard,
+  LogIn
 } from 'lucide-react';
 
 interface AppShellProps {
@@ -18,10 +19,10 @@ interface AppShellProps {
 }
 
 const navItems = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, badge: 'Phase 1' },
-  { name: 'AI Planner', href: '/projects/demo/plan', icon: Sparkles, badge: 'Phase 2' },
-  { name: 'Workflow Canvas', href: '/projects/demo/workflow', icon: Workflow, badge: 'Phase 3' },
-  { name: 'Documents', href: '/projects/demo/documents', icon: FileText, badge: 'Phase 4' },
+  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { name: 'AI Planner', href: '/projects/demo/plan', icon: Sparkles },
+  { name: 'Workflow Canvas', href: '/projects/demo/workflow', icon: Workflow },
+  { name: 'Documents', href: '/projects/demo/documents', icon: FileText },
 ];
 
 export function AppShell({ children }: AppShellProps) {
@@ -61,30 +62,39 @@ export function AppShell({ children }: AppShellProps) {
                   <Link
                     key={item.name}
                     href={item.href}
-                    className="flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:text-white hover:bg-canvas-card/80 transition-colors border border-transparent hover:border-canvas-border focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+                    className="flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:text-white hover:bg-canvas-card/80 transition-colors border border-transparent hover:border-canvas-border focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange min-h-[44px]"
                   >
                     <Icon className="w-4 h-4 text-slate-400" />
                     <span>{item.name}</span>
-                    {item.badge && (
-                      <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
-                        {item.badge}
-                      </span>
-                    )}
                   </Link>
                 );
               })}
             </nav>
 
-            {/* Right Status Badge */}
+            {/* Right Status Badge & Auth Button */}
             <div className="hidden sm:flex items-center space-x-3">
               <div className="flex items-center space-x-2 px-2.5 py-1 rounded-full text-xs font-medium bg-canvas-card border border-canvas-border text-slate-300">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="font-mono">Phase 0: Foundation</span>
+                <span className="font-mono">Phase 1: Shell</span>
               </div>
+              <Link
+                href="/login"
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-canvas-card border border-canvas-border hover:border-brand-orange/50 text-slate-200 hover:text-white transition-colors min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+              >
+                <LogIn className="w-3.5 h-3.5 text-brand-orange" />
+                <span>Sign in</span>
+              </Link>
             </div>
 
             {/* Mobile Hamburger Button */}
-            <div className="flex md:hidden">
+            <div className="flex md:hidden items-center space-x-2">
+              <Link
+                href="/login"
+                className="p-2 rounded-md text-slate-400 hover:text-white hover:bg-canvas-card min-h-[44px] min-w-[44px] flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+                aria-label="Sign in"
+              >
+                <LogIn className="w-5 h-5 text-brand-orange" />
+              </Link>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -108,7 +118,7 @@ export function AppShell({ children }: AppShellProps) {
             <div className="py-2 mb-2 flex items-center justify-between border-b border-canvas-border">
               <span className="text-xs font-mono uppercase text-slate-400 tracking-wider">Navigation</span>
               <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                Phase 0 Foundation
+                Phase 1 Shell
               </span>
             </div>
             {navItems.map((item) => {
@@ -124,14 +134,19 @@ export function AppShell({ children }: AppShellProps) {
                     <Icon className="w-5 h-5 text-brand-orange" />
                     <span>{item.name}</span>
                   </div>
-                  {item.badge && (
-                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
-                      {item.badge}
-                    </span>
-                  )}
                 </Link>
               );
             })}
+            <div className="pt-2 border-t border-canvas-border">
+              <Link
+                href="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center space-x-3 px-3 py-3 rounded-lg text-base font-medium text-slate-200 hover:text-white hover:bg-canvas-card border border-canvas-border min-h-[48px]"
+              >
+                <LogIn className="w-5 h-5 text-brand-orange" />
+                <span>Sign in</span>
+              </Link>
+            </div>
           </div>
         )}
       </header>

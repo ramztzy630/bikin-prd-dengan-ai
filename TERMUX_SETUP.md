@@ -255,7 +255,7 @@ git pull --ff-only
    - `CIORA_BASE_URL` — `https://ciora.id/v1`
    - `CIORA_MODEL` — `go/gemini-3.8-flash`
    - `NEXT_PUBLIC_SUPABASE_URL` — Supabase project URL (public identifier)
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Supabase anon/publishable key (public client key; protect data with RLS)
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — Supabase publishable key (public client key; protect data with RLS)
    - Any additional server-only variables documented by the implemented app.
 5. Create a Supabase project and apply the checked-in migrations.
 6. Configure Supabase Auth redirect URLs for the Vercel deployment and local development.
