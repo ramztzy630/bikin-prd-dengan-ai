@@ -42,3 +42,21 @@
 - [ ] Treat model output as untrusted.
 - [ ] Do not render arbitrary model HTML.
 - [ ] Add confirmation for destructive actions.
+
+## Accepted dev-tooling risks
+
+### GHSA-fc5q-39xc-vjpf (picomatch ReDoS)
+- **Advisory ID**: GHSA-fc5q-39xc-vjpf
+- **Package**: `picomatch`
+- **Vulnerable range**: `<= 4.0.7` (no patched version currently available; `first_patched_version` is null)
+- **Dependency path**:
+  - `tailwindcss@3.4.19` (via `chokidar`, `anymatch`, `readdirp`, `micromatch`)
+  - `eslint-config-next` (via `tinyglobby`, `fdir`)
+- **Reason for acceptance**:
+  - Build and lint tooling only.
+  - Glob patterns come strictly from internal project configuration files, not from user input, network request data, or database records.
+  - Not bundled into client browser assets or server runtime execution paths.
+- **Review date**: 18 Nov 2026
+- **Trigger to revisit**:
+  - When an upstream patched version of `picomatch` is released and adopted by dependencies.
+  - When migrating to Tailwind CSS v4 is planned as its own dedicated phase.
