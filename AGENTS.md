@@ -2,6 +2,42 @@
 
 These instructions apply to Antigravity and any other coding agent working in this repository.
 
+# AGENT RESPONSIBILITY: BIKIN PRD DENGAN AI
+
+Two agents work on this repo. OpenCode owns backend and database. Antigravity (you) owns frontend.
+
+## Antigravity owns (frontend)
+- src/app/ page files and layouts (not src/app/api/)
+- src/components/ (UI, React components, workflow canvas, node and edge UI)
+- src/styles/ and globals.css
+- public/ assets
+- Responsive layout and frontend state management
+
+## OpenCode owns (backend and database)
+- supabase/ (config, migrations, RLS, seed)
+- src/app/api/ (all route handlers)
+- src/lib/server/ (server-only logic, CIORA client, Supabase server client)
+- src/lib/env.ts (handed over from Antigravity; you must not edit it anymore)
+- docs/API_CONTRACT.md (frontend-backend contract)
+- Backend tests
+
+## Shared (change only with explicit coordination)
+- package.json, package-lock.json
+- tsconfig.json, next.config.ts, tailwind.config.ts
+- src/lib/types/ (shared types; announce changes in the PR description)
+- AGENTS.md, IMPLEMENTATION_PLAN.md, README.md
+
+## MANDATORY RULES
+1. Never create SQL migrations or database schema. Never create or alter Supabase tables.
+2. Never create RLS policies or change Supabase MCP configuration.
+3. Never implement backend API logic or call CIORA directly from the browser. Use only endpoints defined in docs/API_CONTRACT.md.
+4. If the UI needs an endpoint or field not in docs/API_CONTRACT.md, do not invent it. Write the request in docs/FRONTEND_REQUESTS.md and stop that part.
+5. Until OpenCode merges the backend, build UI against the typed contract with mock data, clearly marked as mock.
+6. Do not edit files owned by OpenCode unless I approve it in writing.
+7. Never read, print, or create .env files. Never commit secrets.
+8. Work only on branch feat/frontend-<short-topic>. Never commit directly to main.
+9. Before implementing anything, inspect the existing structure and reuse what exists. Do not duplicate components.
+
 ## 1. Read first
 
 Before editing, read:
