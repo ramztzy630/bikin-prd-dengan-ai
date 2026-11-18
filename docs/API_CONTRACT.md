@@ -1,9 +1,13 @@
 # API Contract — BIKIN PRD DENGAN AI
 
-- Contract version: `1.0.0`
+- Contract version: `1.1.0`
 - Status: Step 2 design only. No route handler, CIORA client, or server code is implemented by this document.
 - Audience: frontend (Antigravity) and backend (OpenCode). This file is the single source of truth for the frontend/backend boundary.
 - Source of truth for storage: `supabase/migrations/`. Types below use the exact table and column names from those migrations. Do not add columns in client code.
+
+**Changelog v1.x**
+
+- `1.1.0` — Contract amendment aligned with plan-v2 §3, §5, §6, §7, §8: single enforced rate-limit window per route (no burst windows, no `RateLimit-*` headers in v1); non-AI limit and in-flight/per-instance caps deferred; quota counts attempts (recorded before the provider call); stricter workflow edge endpoint validation; export ownership/existence check before quota; `42501` split into `401` vs `404`; last-write-wins version increments with no increment RPC; single provider call per document-generation request; server-side `maxDuration`/provider timeout constants and Fluid Compute requirement. No field names, types, or endpoint paths changed.
 
 ---
 
@@ -87,7 +91,7 @@ All paths are relative to the app origin, e.g. `https://app.example.com/api/proj
 ### 2.3 Common response headers
 - `X-Request-Id: string` — server-generated; include it in bug reports.
 - `Cache-Control: no-store`.
-- AI/rate-limited endpoints also send `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` (seconds), and on `429` a `Retry-After` header.
+- Rate-limited endpoints return a `Retry-After` header on `429` only (equal to the full window). `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset` are **deferred in v1** and are not returned.
 
 ### 2.4 Request body size
 Maximum JSON request body: **256 KiB** (HTTP `413 PAYLOAD_TOO_LARGE` otherwise). See §11 for field limits.
@@ -417,6 +421,8 @@ A plan is an immutable versioned snapshot in `plans`. Versions are per project, 
 
 Generate a new plan version from the project data and prior context. The server assigns `version = max(version) + 1`. It must retry once on a version conflict, then return `409 CONFLICT`.
 
+There is no version-increment RPC and no optimistic concurrency control in v1: concurrent plan writes are **last-write-wins** at the row level. The `unique (project_id, version)` constraint still rejects colliding plan versions with `409 CONFLICT`.
+
 Request:
 
 ```ts
@@ -526,7 +532,7 @@ interface WorkflowNodeInput {
 
 interface WorkflowEdgeInput {
   edge_key: string;          // required, ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$
-  source_node_key: string;   // must exist in this payload or already in this project
+  source_node_key: string;   // must be present as a node in this same payload
   target_node_key: string;   // same; source_node_key !== target_node_key
   data?: Record<string, unknown>; // default {}, serialized <= 8 KiB
 }
@@ -540,7 +546,7 @@ interface SaveWorkflowRequest {
 Rules enforced server-side:
 
 1. `node_key` and `edge_key` are unique within the project and within the request.
-2. Every edge endpoint must reference a `node_key` that exists in this project **after** nodes are upserted. Missing references fail the whole transaction.
+2. Every edge endpoint must reference a `node_key` that is **present as a node in the same request payload**. Nodes that already exist in the project but are omitted from the payload do not satisfy an edge reference (the save is a full replacement). Missing endpoints fail validation with `422 VALIDATION_ERROR` before any write. This is stricter than the earlier wording of this section.
 3. `source_node_key` and `target_node_key` must differ.
 4. `position` must be exactly `{x, y}` with finite numeric values; it is stored as jsonb.
 5. `data` must be a JSON object (not an array, string, or primitive) and within size limits.
@@ -577,7 +583,7 @@ Behavior:
 
 - Loads the plan by `version` through RLS. Missing plan or version → `404 NOT_FOUND`.
 - Validates the plan `content` against `PlanContent` before mapping; invalid stored content → `422 VALIDATION_ERROR`.
-- Applies the same node/edge validation rules as `PUT /api/projects/{projectId}/workflow` (key patterns and uniqueness, max 500 nodes / 1500 edges, position shape, `data` object and size, `source_node_key !== target_node_key`).
+- Applies the same node/edge validation rules as `PUT /api/projects/{projectId}/workflow` (key patterns and uniqueness, max 500 nodes / 1500 edges, position shape, `data` object and size, `source_node_key !== target_node_key`). In particular, every edge endpoint must be present as a node in the same generated payload; missing endpoints return `422 VALIDATION_ERROR`.
 - **Full replacement**, same semantics and same `public.save_workflow` RPC as `PUT`.
 - Does not modify `projects.workflow_viewport`.
 
@@ -614,6 +620,8 @@ const DEFAULT_DOCUMENTS: DocumentType[] = [
 
 `.env.example` and `.gitignore` are produced from **fixed server-side templates**, not by AI. They never pass through CIORA and never contain project-specific secrets.
 
+`documents_generate` quota (§12) is charged only when the request includes at least one AI-generated document type (anything other than `.env.example`/`.gitignore`). A request containing only `.env.example` and/or `.gitignore` makes no provider call and consumes no quota.
+
 ### 8.2 `POST /api/projects/{projectId}/documents/generate`
 
 Generate or regenerate documents from the approved project context (project fields, latest plan, workflow graph, and recent messages as bounded input).
@@ -626,7 +634,11 @@ interface GenerateDocumentsRequest {
 }
 ```
 
-Semantics: for each requested `file_name`, if a document with that `file_name` already exists in the project, the server updates it and increments `version`; otherwise it inserts with `version = 1`. The `(project_id, file_name)` unique constraint (see §13) makes this safe to express as an upsert. AI-generated documents are validated and persisted in one transaction per request; `.env.example` and `.gitignore` use the fixed templates and do not call CIORA.
+Semantics: for each requested `file_name`, if a document with that `file_name` already exists in the project, the server updates it and increments `version`; otherwise it inserts with `version = 1`. The `(project_id, file_name)` unique constraint (see §13) makes this safe to express as an upsert.
+
+Document generation makes **one provider call per request** covering all requested AI document types, then validates the output and persists all requested types in **one atomic upsert**. `.env.example` and `.gitignore` are generated from the fixed server-side templates and are **never sent to the provider**; they are included in the same upsert. If the provider call or validation fails, nothing is persisted.
+
+Version increments are not performed by any increment RPC in v1; see §8.5 and §13.4.
 
 For `.env.example`, the server must emit **placeholders only**, e.g. lines matching `^[A-Z0-9_]+=` with empty values. The server must reject any generated export that appears to contain a real secret value.
 
@@ -681,7 +693,7 @@ Errors: `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `404 NOT_FOUND`.
 
 ### 8.5 `PATCH /api/projects/{projectId}/documents/{documentId}`
 
-Edit a document. On success the server increments `version` by 1; `updated_at` is maintained by the DB trigger. `user_id`, `project_id`, and `id` are immutable.
+Edit a document. On success the server increments `version` by 1; `updated_at` is maintained by the DB trigger. `user_id`, `project_id`, and `id` are immutable. There is no atomic version-increment RPC in v1: concurrent edits are **last-write-wins**, so the later write replaces the earlier content and version.
 
 Request:
 
@@ -718,14 +730,16 @@ interface ExportDocumentsQuery {
 }
 ```
 
-Behavior:
+Behavior (order matters):
 
-- Resolve requested names against the project's stored documents. Unknown names or names not owned by the project return `422 VALIDATION_ERROR`.
-- If `fileNames` is omitted, zip all stored documents for the project.
-- Archive entries use the validated `file_name` at the ZIP root (no directories).
-- ZIP filename: `<sanitized-project-name>-documents.zip`.
-- Exclude anything not in the allowlist. Never include `.env`, `.env.local`, any real key, cookie, token, or server configuration.
-- UTF-8 encoded file contents.
+1. Check project ownership and document existence **before** rate-limit bookkeeping. If the project is not owned by the caller or has zero documents, return `404 NOT_FOUND` and consume **no quota**.
+2. Validate requested `fileNames` against the project's stored documents. Unknown names or names not owned by the project return `422 VALIDATION_ERROR` and consume **no quota**.
+3. Only after those checks pass, record `documents_export` in `ai_usage` (10 per 10 minutes per user, one window; see §12).
+4. If `fileNames` is omitted, zip all stored documents for the project; then build the ZIP and return it.
+5. Archive entries use the validated `file_name` at the ZIP root (no directories).
+6. ZIP filename: `<sanitized-project-name>-documents.zip`.
+7. Exclude anything not in the allowlist. Never include `.env`, `.env.local`, any real key, cookie, token, or server configuration.
+8. UTF-8 encoded file contents.
 
 Success `200`:
 
@@ -747,12 +761,20 @@ Errors: `401 UNAUTHORIZED`, `404 NOT_FOUND`, `422 VALIDATION_ERROR`.
 
 - `POST /api/projects/{projectId}/messages`, `POST .../plans/generate`, and `POST .../documents/generate` return a single JSON response after the server has validated and persisted the model output.
 - The frontend should show a pending state (indeterminate spinner/progress) and must set a client timeout greater than the server timeout.
-- Server timeouts: 60 s for messages, 90 s for plan and document generation. On timeout return `504 AI_TIMEOUT`; the client may retry safely because nothing is persisted on failure.
+- Server timeouts and provider timeouts are **server-side constants**, not client-configurable:
+
+  | Route | `maxDuration` | Provider timeout |
+  | --- | --- | --- |
+  | `POST .../messages` | 60 s | 55 s |
+  | `POST .../plans/generate` | 90 s | 85 s |
+  | `POST .../documents/generate` | 90 s | 85 s |
+
+  On timeout return `504 AI_TIMEOUT`; the client may retry safely because nothing is persisted on failure (a retry still consumes quota; see §12).
 - The response is complete only when the HTTP response body parses and `error` is absent.
 
 If streaming is added later, it will be a new documented contract version using Server-Sent Events with `event:` values `start`, `delta`, `message`, `done`, and `error`, and the same error envelope in the terminal event. It is **not** part of v1; do not build against an assumed stream.
 
-**`maxDuration` guidance:** set the Next.js route segment `maxDuration` explicitly on each AI route rather than relying on a platform default. Target values matching the server timeouts above: `POST .../messages` → 60, `POST .../plans/generate` → 90, `POST .../documents/generate` → 90. Verify these against the deployed Vercel plan's function duration limit; if a limit is lower, cap `maxDuration` accordingly and reduce the server/provider timeout so the route returns `504 AI_TIMEOUT` before the platform kills it. Non-AI routes (workflow, projects, documents read/export) do not need an elevated `maxDuration`.
+**`maxDuration` guidance:** set the Next.js route segment `maxDuration` explicitly on each AI route to the server-side constants above rather than relying on a platform default. The provider timeout is shorter than `maxDuration` so the route can return `504 AI_TIMEOUT` before the platform kills it. **Fluid Compute must stay enabled on Vercel** for these durations to work; verify against the deployed plan's function duration limit and, if lower, reduce the constants together. Non-AI routes (workflow, projects, documents read/export) do not need an elevated `maxDuration`.
 
 The frontend must never attempt to call CIORA directly and must never display an optimistic assistant message that the server did not persist.
 
@@ -769,7 +791,7 @@ interface ApiError {
     message: string;            // safe, user-presentable, no internals
     requestId: string;
     details?: Array<{ path: string; message: string }>; // validation only
-    retryAfterSeconds?: number; // 429 only; mirrors Retry-After
+    retryAfterSeconds?: number; // 429 only; deferred in v1 (not returned; use Retry-After)
   };
 }
 
@@ -801,7 +823,7 @@ type ApiErrorCode =
 | 413 | `PAYLOAD_TOO_LARGE` | Body or field too large | Show limit message; block retry until edited |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Wrong `Content-Type` | Fix request |
 | 422 | `VALIDATION_ERROR` | Body/semantic validation failure | Show field errors from `details` |
-| 429 | `RATE_LIMITED` | Rate limit exceeded | Disable the action, show countdown from `retryAfterSeconds`/`Retry-After` |
+| 429 | `RATE_LIMITED` | Rate limit exceeded | Disable the action, show countdown from the `Retry-After` header |
 | 500 | `INTERNAL_ERROR` | Unexpected server error | Generic error + retry affordance |
 | 500 | `CONFIGURATION_ERROR` | Server misconfiguration (e.g. missing key) | Generic "service unavailable"; do not surface details |
 | 502 | `AI_PROVIDER_ERROR` | CIORA 4xx/5xx, connection failure, malformed envelope | Show provider-unavailable message; allow manual retry |
@@ -815,6 +837,8 @@ Required UI handling: `UNAUTHORIZED`, `NOT_FOUND`, `VALIDATION_ERROR`, `RATE_LIM
 - `details[].path` uses a stable JSON path such as `body.name`, `nodes[3].position.x`.
 - `requestId` matches the `X-Request-Id` response header.
 - Never return a raw upstream response.
+- Postgres `42501` is split by context: **no authenticated session** → `401 UNAUTHORIZED`; **permission or RLS denial on a write** despite a session → `404 NOT_FOUND` (do not reveal existence).
+- Other database errors map as: `P0002` → `404 NOT_FOUND`, `23505` → `409 CONFLICT`, `23503` → `422 VALIDATION_ERROR`, `23514` → `422 VALIDATION_ERROR`, `23502` → `422 VALIDATION_ERROR`.
 
 ---
 
@@ -838,7 +862,7 @@ Required UI handling: `UNAUTHORIZED`, `NOT_FOUND`, `VALIDATION_ERROR`, `RATE_LIM
 | `node.data`, `edge.data` | JSON object, serialized ≤ 8 KiB |
 | `project.workflow_viewport` | `{x, y, zoom}`; finite x/y in −1,000,000…1,000,000; zoom 0.1…4 |
 | graph size | ≤ 500 nodes, ≤ 1,500 edges |
-| `edge.source_node_key` / `target_node_key` | must exist in project; must differ |
+| `edge.source_node_key` / `target_node_key` | must be present as a node in the same payload; must differ; missing → 422 |
 | `document.file_name` | exact `DocumentType` value |
 | `document.content` | ≤ 200,000 chars |
 | JSON request body | ≤ 256 KiB |
@@ -855,22 +879,24 @@ Markdown rendering: the API returns raw Markdown as JSON. The frontend must sani
 
 ## 12. Rate limiting and abuse protection
 
-Rate limits are enforced server-side per authenticated user, before any CIORA call, and are independent of client headers. Requests over the limit are rejected with `429 RATE_LIMITED`, `Retry-After`, and `error.retryAfterSeconds`.
+Rate limits are enforced server-side per authenticated user, before any CIORA call, and are independent of client headers. **Only one window is enforced per route in v1; there are no burst windows.** Requests over the limit are rejected with `429 RATE_LIMITED` and a `Retry-After` header equal to the **full window**. `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset` are not returned in v1. `error.retryAfterSeconds` is deferred in v1 (see §10).
 
-Storage: a Supabase table, `public.ai_usage (id, user_id, route, created_at)`, with RLS enabled, **no policies, and no grants to client roles** (`public`, `anon`, `authenticated`). Clients have zero direct access to the table; only the `public.record_ai_usage_if_allowed(p_route, p_max, p_window)` RPC can read or write it. The server checks and records atomically by calling that RPC, which returns `true` only if a row was recorded. The function is `security definer` with `set search_path = ''`, only acts for `auth.uid()` (raises `42501` when absent), and validates `p_route` against an allowlist (`messages`, `plans_generate`, `documents_generate`, `documents_export`), `0 < p_max <= 1000`, and `0 < p_window <= interval '1 day'`. It lazily deletes the caller's rows older than 1 day before counting, and serializes per `(user_id, route)` with a transaction advisory lock, so concurrent calls cannot both pass the limit. The service-role key is never used.
+Quota is charged per **attempt, not per success**. Usage is recorded **before** the provider call. A `502 AI_PROVIDER_ERROR` or `504 AI_TIMEOUT` returned after a provider call still consumes quota, and any retry after those responses consumes quota again. (Persistence is still all-or-nothing: a failed attempt stores no project data.)
 
-| Endpoint class | Limit | Burst |
+Storage: a Supabase table, `public.ai_usage (id, user_id, route, created_at)`, with RLS enabled, **no policies, and no grants to client roles** (`public`, `anon`, `authenticated`). Clients have zero direct access to the table; only the `public.record_ai_usage_if_allowed(p_route, p_max, p_window)` RPC can read or write it. The server checks and records atomically by calling that RPC, which returns `true` only if a row was recorded. The function is `security definer` with `set search_path = ''`, only acts for `auth.uid()` (raises `42501` when absent; the API maps that to `401 UNAUTHORIZED`), and validates `p_route` against an allowlist (`messages`, `plans_generate`, `documents_generate`, `documents_export`), `0 < p_max <= 1000`, and `0 < p_window <= interval '1 day'`. It lazily deletes the caller's rows older than 1 day before counting, and serializes per `(user_id, route)` with a transaction advisory lock, so concurrent calls cannot both pass the limit. The service-role key is never used.
+
+| Endpoint class | Limit (single window) | Status |
 | --- | --- | --- |
-| `POST .../messages` (AI) | 20 requests / 10 min per user | 5 / min |
-| `POST .../plans/generate` | 6 / 15 min per user | 2 / min |
-| `POST .../documents/generate` | 4 / 15 min per user | 2 / min |
-| `GET .../documents/export` | 10 / 10 min per user | 3 / min |
-| Project/workflow/document read+write (non-AI) | 120 / min per user | — |
+| `POST .../messages` (AI) | 20 requests / 10 min per user | Enforced |
+| `POST .../plans/generate` | 6 / 15 min per user | Enforced |
+| `POST .../documents/generate` | 4 / 15 min per user | Enforced (charged only when at least one AI-generated type is requested; `.env.example`/`.gitignore`-only requests consume no quota) |
+| `GET .../documents/export` | 10 / 10 min per user | Enforced (after ownership/existence check; see §8.6) |
+| Project/workflow/document read+write (non-AI) | 120 / min per user | **Not enforced in v1** |
 
 Additional protections:
-1. At most **1 in-flight AI request per user per project**; a concurrent AI request returns `429` with `retryAfterSeconds`.
-2. Cap concurrent AI requests per user (proposed 2) and per instance (proposed 10; excess queued briefly or rejected).
-3. Validate auth and ownership before rate-limit bookkeeping to avoid unauthenticated abuse.
+1. ~~At most 1 in-flight AI request per user per project.~~ **Not enforced in v1.**
+2. ~~Cap concurrent AI requests per user and per instance.~~ **Not enforced in v1.**
+3. Validate auth and ownership before rate-limit bookkeeping to avoid unauthenticated abuse. For export, nonexistent or unowned projects/documents return `404` before any quota is consumed (§8.6).
 4. Body/field size checks happen before provider calls.
 5. The `ai_usage` table is the shared durable store, so counters survive across serverless instances. The server must fail closed for AI endpoints if the RPC errors (`CONFIGURATION_ERROR` rather than silently removing limits).
 6. Do not log prompt content, keys, cookies, or auth headers. Log only request ID, internal user ID, route, latency, and error category.
@@ -903,7 +929,7 @@ Covered by the migrations that actually exist under `supabase/migrations/`. Base
 ### 13.3 `public.record_ai_usage_if_allowed(p_route text, p_max int, p_window interval) returns boolean`
 
 - `security definer`, `set search_path = ''`.
-- Bound to `auth.uid()`; raises `42501` if there is no authenticated user.
+- Bound to `auth.uid()`; raises `42501` if there is no authenticated user. The API maps this case to `401 UNAUTHORIZED` (see §10.2), not to `404`.
 - Validates inputs: `p_route` must be one of `messages`, `plans_generate`, `documents_generate`, `documents_export`; `0 < p_max <= 1000`; `0 < p_window <= interval '1 day'`.
 - Lazily deletes the caller's rows older than 1 day before counting.
 - Returns `true` only when the call is within `p_max` uses of `p_route` for the caller in `p_window`, and records the use.
@@ -913,6 +939,7 @@ Covered by the migrations that actually exist under `supabase/migrations/`. Base
 
 - `project_documents.created_at` — only `updated_at` exists; add later only if the UI needs creation time.
 - `projects.workflow_version` — no optimistic-concurrency/ETag; workflow saves are last-write-wins (see §7.2).
+- Any plan/document version-increment RPC — no atomic increment function in v1; plan and document writes are last-write-wins (see §6.1, §8.5).
 
 ---
 
@@ -947,15 +974,15 @@ All routes are JSON except the ZIP export. All are `Cache-Control: no-store`.
 
 The former open questions are resolved as follows:
 
-1. **Rate-limit storage.** A Supabase table, `public.ai_usage`, accessed through `record_ai_usage_if_allowed` (§12, §13.3). Not in-memory, not Upstash in v1. Quotas remain tunable against the CIORA account.
+1. **Rate-limit storage.** A Supabase table, `public.ai_usage`, accessed through `record_ai_usage_if_allowed` (§12, §13.3). Not in-memory, not Upstash in v1. One window per route; no burst windows. Quota counts attempts. Quotas remain tunable against the CIORA account.
 2. **Status values.** `draft | active | archived | completed`, enforced by a DB CHECK (§13.1).
 3. **Node types.** `idea | decision | task | document | milestone`, enforced by a DB CHECK (§13.1).
 4. **Viewport persistence.** Stored as `projects.workflow_viewport` (`{x, y, zoom}`, nullable), saved via `PATCH /api/projects/{projectId}`; zoom bounded to `0.1…4` (§3, §4.4).
 5. **Document generation determinism.** `.env.example` and `.gitignore` are fixed templates, not AI output. The other document types are AI-generated (§8.1, §8.2).
 6. **Plan → workflow materialization.** Never implicit. `POST /api/projects/{projectId}/workflow/from-plan` deterministically builds the graph from a chosen plan version with no AI call (§7.3).
-7. **Idempotency for AI POSTs.** Failures persist nothing, so plain retries are safe. No `Idempotency-Key` in v1; it becomes required only if partial persistence is introduced.
+7. **Idempotency for AI POSTs.** Failures persist nothing, so plain retries are safe for data. Retries still consume quota (§12). No `Idempotency-Key` in v1; it becomes required only if partial persistence is introduced.
 8. **Streaming.** v1 is non-streaming, per §9. No assumed SSE contract.
 9. **Profiles.** No `GET/PATCH /api/profile` endpoint in v1. `/settings` may use Supabase Auth metadata; `profiles` remains readable/writable through RLS for future use.
 10. **Delete confirmation UX.** The server deletes immediately (hard delete, cascade). The UI must confirm before calling `DELETE`; there is no soft-delete in v1.
 11. **Service-role usage.** None in v1. All DB access uses the user-bound client so RLS applies, except the one narrow `security definer` rate-limit RPC (§0.3, §1.3, §13.3).
-12. **`maxDuration`.** Set explicitly per AI route and verified against the Vercel plan (§9).
+12. **`maxDuration`.** Server-side constants per AI route (messages 60 s / 55 s, plans 90 s / 85 s, documents 90 s / 85 s, `maxDuration` / provider timeout), verified against the Vercel plan; Fluid Compute must stay enabled (§9).
