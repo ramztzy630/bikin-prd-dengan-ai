@@ -2,9 +2,7 @@
 
 import React, { useState } from 'react';
 import { Send, AlertTriangle } from 'lucide-react';
-
-/** Max content length from docs/API_CONTRACT.md §11 */
-const MESSAGE_MAX_LENGTH = 8000;
+import { LIMITS, validateChatMessage } from '@/lib/validation/projectInput';
 
 interface ChatComposerProps {
   onSend: (content: string) => Promise<boolean> | boolean;
@@ -13,7 +11,7 @@ interface ChatComposerProps {
 }
 
 /**
- * Chat composer with 8000-char limit.
+ * Chat composer with validation limit.
  * Keeps typed text if sending fails (never clears on error).
  */
 export function ChatComposer({ onSend, disabled, error }: ChatComposerProps) {
@@ -21,18 +19,20 @@ export function ChatComposer({ onSend, disabled, error }: ChatComposerProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const trimmed = content.trim();
-    if (!trimmed || trimmed.length > MESSAGE_MAX_LENGTH || disabled) return;
+    if (disabled) return;
+    const validation = validateChatMessage(content);
+    if (!validation.valid) return;
 
     // Send content; keep text in composer if it fails
-    const success = await onSend(trimmed);
+    const success = await onSend(content.trim());
     if (success) {
       setContent('');
     }
   }
 
   const charCount = content.length;
-  const overLimit = charCount > MESSAGE_MAX_LENGTH;
+  const overLimit = charCount > LIMITS.chatMessageMax;
+  const isValid = validateChatMessage(content).valid;
 
   return (
     <div className="border-t border-canvas-border bg-canvas-surface/80 px-4 py-3">
@@ -63,12 +63,12 @@ export function ChatComposer({ onSend, disabled, error }: ChatComposerProps) {
               overLimit ? 'text-red-400' : 'text-slate-600'
             }`}
           >
-            {charCount}/{MESSAGE_MAX_LENGTH}
+            {charCount}/{LIMITS.chatMessageMax}
           </span>
         </div>
         <button
           type="submit"
-          disabled={disabled || overLimit || content.trim().length === 0}
+          disabled={disabled || overLimit || !isValid}
           className="p-2.5 rounded-lg bg-brand-orange text-white hover:bg-brand-orange-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0"
           aria-label="Send message"
         >

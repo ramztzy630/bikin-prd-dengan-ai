@@ -2,20 +2,13 @@
 
 import React, { useState, useCallback } from 'react';
 import { Plus, X, AlertTriangle } from 'lucide-react';
+import { LIMITS, validateProjectInput } from '@/lib/validation/projectInput';
 
 interface CreateProjectDialogProps {
   open: boolean;
   onClose: () => void;
   onCreate: (data: { name: string; idea: string; description: string }) => void;
 }
-
-/** Validation limits from docs/API_CONTRACT.md §11 */
-const LIMITS = {
-  NAME_MIN: 1,
-  NAME_MAX: 120,
-  IDEA_MAX: 4000,
-  DESCRIPTION_MAX: 2000,
-} as const;
 
 export function CreateProjectDialog({ open, onClose, onCreate }: CreateProjectDialogProps) {
   const [name, setName] = useState('');
@@ -24,25 +17,15 @@ export function CreateProjectDialog({ open, onClose, onCreate }: CreateProjectDi
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const validate = useCallback((): boolean => {
+    const result = validateProjectInput({ name, idea, description });
     const newErrors: Record<string, string> = {};
-    const trimmedName = name.trim();
 
-    if (trimmedName.length < LIMITS.NAME_MIN) {
-      newErrors.name = 'Project name is required.';
-    } else if (trimmedName.length > LIMITS.NAME_MAX) {
-      newErrors.name = `Name must be ${LIMITS.NAME_MAX} characters or less (currently ${trimmedName.length}).`;
-    }
-
-    if (idea.length > LIMITS.IDEA_MAX) {
-      newErrors.idea = `Idea must be ${LIMITS.IDEA_MAX} characters or less (currently ${idea.length}).`;
-    }
-
-    if (description.length > LIMITS.DESCRIPTION_MAX) {
-      newErrors.description = `Description must be ${LIMITS.DESCRIPTION_MAX} characters or less (currently ${description.length}).`;
+    for (const err of result.errors) {
+      newErrors[err.field] = err.message;
     }
 
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return result.valid;
   }, [name, idea, description]);
 
   function handleSubmit(e: React.FormEvent) {
@@ -104,7 +87,7 @@ export function CreateProjectDialog({ open, onClose, onCreate }: CreateProjectDi
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="My awesome app"
-              maxLength={LIMITS.NAME_MAX + 10}
+              maxLength={LIMITS.projectNameMax + 10}
               className="w-full px-3 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-slate-100 placeholder:text-slate-500 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange min-h-[44px]"
               autoFocus
             />
@@ -116,7 +99,7 @@ export function CreateProjectDialog({ open, onClose, onCreate }: CreateProjectDi
                 </span>
               ) : <span />}
               <span className="text-xs text-slate-500 font-mono">
-                {name.trim().length}/{LIMITS.NAME_MAX}
+                {name.trim().length}/{LIMITS.projectNameMax}
               </span>
             </div>
           </div>
@@ -142,7 +125,7 @@ export function CreateProjectDialog({ open, onClose, onCreate }: CreateProjectDi
                 </span>
               ) : <span />}
               <span className="text-xs text-slate-500 font-mono">
-                {idea.length}/{LIMITS.IDEA_MAX}
+                {idea.length}/{LIMITS.ideaMax}
               </span>
             </div>
           </div>
@@ -168,7 +151,7 @@ export function CreateProjectDialog({ open, onClose, onCreate }: CreateProjectDi
                 </span>
               ) : <span />}
               <span className="text-xs text-slate-500 font-mono">
-                {description.length}/{LIMITS.DESCRIPTION_MAX}
+                {description.length}/{LIMITS.descriptionMax}
               </span>
             </div>
           </div>
