@@ -95,7 +95,7 @@ export const UpdateProjectRequestSchema = z
   .refine(atLeastOneField, atLeastOneFieldMessage);
 
 export const GeneratePlanRequestSchema = z.strictObject({
-  instructions: z.string().min(1).max(4_000).optional(),
+  instructions: z.string().trim().min(1).max(4_000).optional(),
 });
 
 export const WorkflowNodeInputSchema = z.strictObject({
