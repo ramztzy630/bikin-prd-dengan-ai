@@ -102,21 +102,32 @@ export function getServerEnv(): ServerEnv {
 }
 
 /**
- * Validates public environment variables (safe for browser and server).
+ * Validates public environment variables from a raw env object.
+ * Never throws: logs only invalid field paths (never values) and returns {}.
  */
-export function getPublicEnv(): PublicEnv {
+export function resolvePublicEnv(
+  rawEnv: Record<string, string | undefined>
+): PublicEnv {
   const result = publicEnvSchema.safeParse({
-    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_URL: rawEnv.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+      rawEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   });
 
   if (!result.success) {
-    const formattedErrors = result.error.issues
-      .map((err) => `${err.path.join('.')}: ${err.message}`)
-      .join('; ');
-    throw new Error(`Public environment validation failed: ${formattedErrors}`);
+    const paths = result.error.issues
+      .map((err) => err.path.join('.'))
+      .join(', ');
+    console.error(`Public environment validation failed: ${paths}`);
+    return {} as PublicEnv;
   }
 
   return result.data;
+}
+
+/**
+ * Validates public environment variables (safe for browser and server).
+ */
+export function getPublicEnv(): PublicEnv {
+  return resolvePublicEnv(process.env);
 }
