@@ -6,25 +6,34 @@ export function generateRequestId(): string {
   return crypto.randomUUID();
 }
 
-export function errorResponse(apiError: ApiError, requestId: string): Response {
+export function errorResponse(
+  apiError: ApiError,
+  requestId: string,
+  headers: Record<string, string> = {}
+): Response {
   const body = {
     error: {
       code: apiError.code,
       message: apiError.message,
       requestId,
       ...(apiError.details ? { details: apiError.details } : {}),
-      ...(apiError.retryAfterSeconds !== undefined
-        ? { retryAfterSeconds: apiError.retryAfterSeconds }
-        : {}),
     },
   };
+  const responseHeaders: Record<string, string> = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Request-Id': requestId,
+    ...headers,
+  };
+  if (
+    apiError.code === 'RATE_LIMITED' &&
+    apiError.retryAfterSeconds !== undefined
+  ) {
+    responseHeaders['Retry-After'] = String(apiError.retryAfterSeconds);
+  }
   return new Response(JSON.stringify(body), {
     status: apiError.status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Request-Id': requestId,
-    },
+    headers: responseHeaders,
   });
 }
 
