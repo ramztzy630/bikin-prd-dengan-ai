@@ -20,10 +20,10 @@ export function errorResponse(
     },
   };
   const responseHeaders: Record<string, string> = {
+    ...headers,
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     'X-Request-Id': requestId,
-    ...headers,
   };
   if (
     apiError.code === 'RATE_LIMITED' &&
