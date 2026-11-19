@@ -1,6 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateServerEnv, publicEnvSchema } from '../src/lib/env.ts';
+import {
+  validateServerEnv,
+  publicEnvSchema,
+  resolvePublicEnv,
+} from '../src/lib/env.ts';
 
 describe('Server Environment Validation', () => {
   it('succeeds with valid CIORA credentials and defaults', () => {
@@ -97,5 +101,40 @@ describe('Public Environment Validation', () => {
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_123',
     });
     assert.equal(result.success, false);
+  });
+});
+
+describe('resolvePublicEnv', () => {
+  it('returns {} without throwing when URL is set but key is missing', () => {
+    const raw = { NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co' };
+    const env = resolvePublicEnv(raw);
+    assert.deepEqual(env, {});
+  });
+
+  it('logs only the invalid field path, never the supplied value', () => {
+    const raw = { NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co' };
+    const originalError = console.error;
+    const logged: string[] = [];
+    console.error = (...args: unknown[]) => {
+      logged.push(args.map(String).join(' '));
+    };
+
+    try {
+      resolvePublicEnv(raw);
+    } finally {
+      console.error = originalError;
+    }
+
+    const output = logged.join('\n');
+    assert.match(output, /NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
+    assert.ok(!output.includes('https://example.supabase.co'));
+  });
+
+  it('passes a valid pair through unchanged', () => {
+    const raw = {
+      NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_123',
+    };
+    assert.deepEqual(resolvePublicEnv(raw), raw);
   });
 });
