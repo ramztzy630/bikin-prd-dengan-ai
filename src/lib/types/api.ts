@@ -145,6 +145,57 @@ export interface SendMessageRequest {
   content: string;
 }
 
+export interface UpdateProjectRequest {
+  name?: string;
+  idea?: string | null;
+  description?: string | null;
+  status?: ProjectStatus;
+  workflow_viewport?: WorkflowViewport | null;
+}
+
+export interface GeneratePlanRequest {
+  instructions?: string;
+}
+
+export interface WorkflowNodeInput {
+  node_key: string;
+  node_type: NodeType;
+  title: string;
+  description?: string | null;
+  phase?: string | null;
+  position: NodePosition;
+  data?: Record<string, unknown>;
+}
+
+export interface WorkflowEdgeInput {
+  edge_key: string;
+  source_node_key: string;
+  target_node_key: string;
+  data?: Record<string, unknown>;
+}
+
+export interface SaveWorkflowRequest {
+  nodes: WorkflowNodeInput[];
+  edges: WorkflowEdgeInput[];
+}
+
+export interface WorkflowFromPlanRequest {
+  version: number;
+}
+
+export interface GenerateDocumentsRequest {
+  types?: DocumentType[];
+}
+
+export interface UpdateDocumentRequest {
+  content?: string;
+  file_name?: DocumentType;
+}
+
+export interface ExportDocumentsQuery {
+  fileNames?: string;
+}
+
 // ── Response types ──────────────────────────────────────────────
 
 export interface ListProjectsResponse {
@@ -159,6 +210,10 @@ export interface CreateProjectResponse {
 }
 
 export interface GetProjectResponse {
+  project: Project;
+}
+
+export interface UpdateProjectResponse {
   project: Project;
 }
 
@@ -177,6 +232,26 @@ export interface GetWorkflowResponse {
   viewport: WorkflowViewport | null;
 }
 
+export interface GeneratePlanResponse {
+  plan: Plan;
+}
+
+export interface PlanSummary {
+  id: UUID;
+  project_id: UUID;
+  user_id: UUID;
+  version: number;
+  created_at: ISODateString;
+}
+
+export interface ListPlansResponse {
+  plans: PlanSummary[];
+}
+
+export interface GetPlanVersionResponse {
+  plan: Plan;
+}
+
 export interface DocumentSummary {
   id: UUID;
   project_id: UUID;
@@ -191,6 +266,14 @@ export interface ListDocumentsResponse {
 }
 
 export interface GetDocumentResponse {
+  document: ProjectDocument;
+}
+
+export interface GenerateDocumentsResponse {
+  documents: ProjectDocument[];
+}
+
+export interface UpdateDocumentResponse {
   document: ProjectDocument;
 }
 
