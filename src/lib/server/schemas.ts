@@ -72,6 +72,18 @@ const jsonObject = z.custom<Record<string, unknown>>(
 const atLeastOneField = (value: object) => Object.keys(value).length > 0;
 const atLeastOneFieldMessage = { message: 'At least one field is required.' };
 
+export const CreateProjectRequestSchema = z.strictObject({
+  name: z.string().trim().min(LIMITS.projectNameMin).max(LIMITS.projectNameMax),
+  idea: z.string().max(LIMITS.ideaMax).nullable().optional(),
+  description: z.string().max(LIMITS.descriptionMax).nullable().optional(),
+  status: z.enum(PROJECT_STATUSES).optional(),
+});
+
+export const ListProjectsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
 export const UpdateProjectRequestSchema = z
   .strictObject({
     name: trimmedName.optional(),
