@@ -31,16 +31,16 @@ export default function LoginPage() {
       });
 
       if (authError) {
-        setError(authError.message);
+        setError('Invalid email or password. Please check your credentials and try again.');
       } else {
         window.location.href = '/dashboard';
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Sign-in failed';
+      const message = err instanceof Error ? err.message : '';
       if (message.includes('Supabase public configuration')) {
         setError('Auth is not configured yet. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.');
       } else {
-        setError(message);
+        setError('An unexpected error occurred during sign in. Please try again.');
       }
     } finally {
       setLoading(false);
