@@ -37,7 +37,10 @@ export function ChatComposer({ onSend, disabled, error }: ChatComposerProps) {
   return (
     <div className="border-t border-canvas-border bg-canvas-surface/80 px-4 py-3">
       {error && (
-        <div className="flex items-center space-x-2 mb-2 px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-300">
+        <div
+          role="alert"
+          className="flex items-center space-x-2 mb-2 px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-300"
+        >
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
           <span>{error}</span>
         </div>

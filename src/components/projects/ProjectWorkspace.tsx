@@ -216,20 +216,27 @@ export function ProjectWorkspace({
       </div>
 
       {/* Mock Data Notice Banner */}
-      <div
-        role="status"
-        aria-live="polite"
-        className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2.5 text-xs text-amber-200 flex items-center justify-center space-x-2 shrink-0"
-      >
-        <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
-        <span>
-          <strong className="font-semibold text-amber-300">Belum tersambung ke data asli</strong> — Konten tab ini masih menggunakan data contoh (mock).
-        </span>
-      </div>
+      {activeTab !== 'chat' && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2.5 text-xs text-amber-200 flex items-center justify-center space-x-2 shrink-0"
+        >
+          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+          <span>
+            <strong className="font-semibold text-amber-300">Belum tersambung ke data asli</strong> — Konten tab ini masih menggunakan data contoh (mock).
+          </span>
+        </div>
+      )}
 
       {/* Tab Panels */}
       <div className="flex-1 flex flex-col overflow-hidden relative">
-        {activeTab === 'chat' && <PlannerChat projectId={project.id} />}
+        {activeTab === 'chat' && (
+          <PlannerChat
+            projectId={project.id}
+            onNotFound={() => setNotFound(true)}
+          />
+        )}
         {activeTab === 'plan' && <PlanView />}
         {activeTab === 'workflow' && <WorkflowCanvas />}
         {activeTab === 'documents' && <DocumentsView />}
