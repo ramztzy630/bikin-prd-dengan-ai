@@ -216,7 +216,7 @@ export function ProjectWorkspace({
       </div>
 
       {/* Mock Data Notice Banner */}
-      {activeTab !== 'chat' && (
+      {activeTab !== 'chat' && activeTab !== 'plan' && (
         <div
           role="status"
           aria-live="polite"
@@ -237,7 +237,12 @@ export function ProjectWorkspace({
             onNotFound={() => setNotFound(true)}
           />
         )}
-        {activeTab === 'plan' && <PlanView />}
+        {activeTab === 'plan' && (
+          <PlanView
+            projectId={project.id}
+            onNotFound={() => setNotFound(true)}
+          />
+        )}
         {activeTab === 'workflow' && <WorkflowCanvas />}
         {activeTab === 'documents' && <DocumentsView />}
       </div>
