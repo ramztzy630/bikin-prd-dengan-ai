@@ -1,18 +1,18 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   Sparkles,
   FileText,
   Workflow,
   ClipboardList,
   ArrowLeft,
-  Calendar
+  Calendar,
+  AlertTriangle,
 } from 'lucide-react';
-import type { Project } from '@/lib/types/api';
-import { MOCK_PROJECTS } from '@/lib/mock/data';
+import type { Project, GetProjectResponse } from '@/lib/types/api';
+import { apiFetch, ApiClientError } from '@/lib/api/client';
 import { LoadingState, ErrorState, NotFoundState } from '@/components/ui';
 import { PlannerChat } from '@/components/chat/PlannerChat';
 import { PlanView } from '@/components/plan/PlanView';
@@ -34,6 +34,12 @@ const TABS: TabItem[] = [
   { key: 'documents', label: 'Documents', icon: FileText },
 ];
 
+interface WorkspaceError {
+  code: string;
+  message: string;
+  requestId?: string;
+}
+
 interface ProjectWorkspaceProps {
   projectId: string;
   initialTab?: TabKey;
@@ -43,55 +49,53 @@ export function ProjectWorkspace({
   projectId,
   initialTab = 'chat',
 }: ProjectWorkspaceProps) {
-  const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<WorkspaceError | null>(null);
   const [project, setProject] = useState<Project | null>(null);
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  const fetchProject = useCallback(async () => {
     setLoading(true);
     setError(null);
     setNotFound(false);
 
-    const timer = setTimeout(() => {
-      if (projectId === 'unauthorized') {
-        router.push('/login');
-        return;
-      }
-      if (projectId === 'error') {
-        setError('Failed to fetch project details from server.');
-        setLoading(false);
-        return;
-      }
-
-      const found = MOCK_PROJECTS.find(
-        (p) => p.id === projectId || projectId === 'demo'
-      );
-
-      if (found) {
-        setProject(found);
-      } else if (projectId.startsWith('mock-proj-')) {
-        setProject({
-          id: projectId,
-          user_id: 'mock-user-00000000-0000-0000-0000-000000000001',
-          name: 'Dynamic Mock Project',
-          idea: 'Generated on demand for testing.',
-          description: null,
-          status: 'draft',
-          workflow_viewport: null,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
+    try {
+      const data = await apiFetch<GetProjectResponse>(`/api/projects/${projectId}`);
+      setProject(data.project);
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        if (err.status === 404 || err.code === 'NOT_FOUND') {
+          setNotFound(true);
+          return;
+        }
+        if (err.status === 401 || err.code === 'UNAUTHORIZED') {
+          // apiFetch already redirects to /login in browser environments
+          return;
+        }
+        setError({
+          code: err.code,
+          message: err.message,
+          requestId: err.requestId,
         });
       } else {
-        setNotFound(true);
+        setError({
+          code: 'INTERNAL_ERROR',
+          message: 'An unexpected error occurred. Please try again.',
+        });
       }
+    } finally {
       setLoading(false);
-    }, 120);
+    }
+  }, [projectId]);
 
-    return () => clearTimeout(timer);
-  }, [projectId, router]);
+  useEffect(() => {
+    fetchProject();
+  }, [fetchProject]);
 
   if (loading) {
     return (
@@ -117,23 +121,30 @@ export function ProjectWorkspace({
   if (error || !project) {
     return (
       <div className="flex-1 flex items-center justify-center min-h-[400px]">
-        <ErrorState
-          title="Could not load project"
-          message={error ?? 'An unexpected error occurred.'}
-          onRetry={() => {
-            setLoading(true);
-            setError(null);
-            setTimeout(() => {
-              const found = MOCK_PROJECTS.find((p) => p.id === projectId || projectId === 'demo');
-              if (found) setProject(found);
-              else setNotFound(true);
-              setLoading(false);
-            }, 250);
-          }}
-        />
+        <div className="space-y-4">
+          <ErrorState
+            title={error?.code ? `Error: ${error.code}` : 'Could not load project'}
+            message={error?.message ?? 'An unexpected error occurred.'}
+            onRetry={fetchProject}
+          />
+          {error?.requestId && (
+            <p className="text-center text-xs font-mono text-slate-500">
+              Request ID: {error.requestId}
+            </p>
+          )}
+        </div>
       </div>
     );
   }
+
+  const formattedUpdatedDate = (() => {
+    try {
+      const d = new Date(project.updated_at);
+      return isNaN(d.getTime()) ? project.updated_at : d.toLocaleDateString();
+    } catch {
+      return project.updated_at;
+    }
+  })();
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden">
@@ -169,9 +180,7 @@ export function ProjectWorkspace({
 
             <div className="flex items-center space-x-2 self-start sm:self-auto text-xs font-mono text-slate-500">
               <Calendar className="w-3.5 h-3.5" />
-              <span>
-                {new Date(project.updated_at).toLocaleDateString()}
-              </span>
+              <span>{formattedUpdatedDate}</span>
             </div>
           </div>
 
@@ -204,6 +213,18 @@ export function ProjectWorkspace({
             })}
           </div>
         </div>
+      </div>
+
+      {/* Mock Data Notice Banner */}
+      <div
+        role="status"
+        aria-live="polite"
+        className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2.5 text-xs text-amber-200 flex items-center justify-center space-x-2 shrink-0"
+      >
+        <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+        <span>
+          <strong className="font-semibold text-amber-300">Belum tersambung ke data asli</strong> — Konten tab ini masih menggunakan data contoh (mock).
+        </span>
       </div>
 
       {/* Tab Panels */}
