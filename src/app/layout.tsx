@@ -3,9 +3,9 @@ import './globals.css';
 import { AppShell } from '@/components/layout/AppShell';
 
 export const metadata: Metadata = {
-  title: 'BIKIN PRD DENGAN AI — Visual AI Project Planning & Documentation',
+  title: 'BIKIN PRD DENGAN AI – Susun PRD dari idemu',
   description:
-    'Transform rough software ideas into structured requirements, visual workflow graphs, and agent-ready Markdown documentation packages.',
+    'Ubah ide aplikasi menjadi rencana produk, alur kerja visual, dan dokumen siap pakai dalam satu ruang kerja.',
   applicationName: 'BIKIN PRD DENGAN AI',
 };
 
@@ -22,8 +22,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
-      <body className="bg-canvas-bg text-slate-100 antialiased selection:bg-brand-orange/30 selection:text-white">
+    <html lang="id" className="dark">
+      <body className="bg-canvas-bg text-slate-100 antialiased font-sans selection:bg-brand-orange/30 selection:text-white">
         <AppShell>{children}</AppShell>
       </body>
     </html>

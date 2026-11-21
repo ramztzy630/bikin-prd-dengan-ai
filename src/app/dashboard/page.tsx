@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, FolderOpen, LogOut, Loader2 } from 'lucide-react';
+import { Plus, FolderOpen, Loader2 } from 'lucide-react';
 import type { Project, ListProjectsResponse } from '@/lib/types/api';
 import { apiFetch, ApiClientError } from '@/lib/api/client';
-import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { ProjectCard } from '@/components/projects/ProjectCard';
 import { CreateProjectDialog } from '@/components/projects/CreateProjectDialog';
 import { LoadingState, EmptyState, ErrorState } from '@/components/ui';
@@ -26,7 +25,6 @@ export default function DashboardPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<DashboardError | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
 
   const fetchProjects = useCallback(async () => {
     setState('loading');
@@ -48,7 +46,7 @@ export default function DashboardPage() {
       } else {
         setError({
           code: 'INTERNAL_ERROR',
-          message: 'An unexpected error occurred. Please try again.',
+          message: 'Terjadi kesalahan. Coba lagi.',
         });
       }
       setState('error');
@@ -78,23 +76,11 @@ export default function DashboardPage() {
       } else {
         setError({
           code: 'INTERNAL_ERROR',
-          message: 'Failed to load more projects. Please try again.',
+          message: 'Gagal memuat proyek lainnya. Coba lagi.',
         });
       }
     } finally {
       setLoadingMore(false);
-    }
-  }
-
-  async function handleSignOut() {
-    setSigningOut(true);
-    try {
-      const supabase = createSupabaseBrowserClient();
-      await supabase.auth.signOut();
-    } catch {
-      // Continue redirect even if client throws
-    } finally {
-      window.location.href = '/login';
     }
   }
 
@@ -108,42 +94,31 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-white">Projects</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Proyek</h1>
           <p className="text-sm text-slate-400 mt-0.5">
-            Manage your AI-powered project plans
+            Kelola rencana proyek berbasis AI milikmu
           </p>
         </div>
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={handleSignOut}
-            disabled={signingOut}
-            className="inline-flex items-center space-x-2 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white bg-canvas-card border border-canvas-border hover:border-slate-600 disabled:opacity-50 transition-colors min-h-[44px]"
-            aria-label="Sign out"
-          >
-            <LogOut className="w-4 h-4 text-slate-400" />
-            <span className="hidden sm:inline">
-              {signingOut ? 'Signing out…' : 'Sign out'}
-            </span>
-          </button>
-          <button
-            type="button"
             onClick={() => setDialogOpen(true)}
+            aria-label="Buat proyek baru"
             className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-brand-orange text-white hover:bg-brand-orange-hover transition-colors min-h-[44px]"
           >
             <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">New project</span>
+            <span className="hidden sm:inline">Proyek baru</span>
           </button>
         </div>
       </div>
 
       {/* Content */}
-      {state === 'loading' && <LoadingState message="Loading projects…" />}
+      {state === 'loading' && <LoadingState message="Memuat proyek…" />}
 
       {state === 'error' && error && (
         <div className="space-y-4">
           <ErrorState
-            title={error.code ? `Error: ${error.code}` : 'Failed to load projects'}
+            title={error.code ? `Error: ${error.code}` : 'Gagal memuat proyek'}
             message={error.message}
             onRetry={fetchProjects}
           />
@@ -158,8 +133,8 @@ export default function DashboardPage() {
       {state === 'empty' && (
         <EmptyState
           icon={FolderOpen}
-          title="No projects yet"
-          description="Create your first project to start planning with AI."
+          title="Belum ada proyek"
+          description="Buat proyek pertamamu untuk mulai menyusun rencana dengan AI."
           action={
             <button
               type="button"
@@ -167,7 +142,7 @@ export default function DashboardPage() {
               className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-brand-orange text-white hover:bg-brand-orange-hover transition-colors min-h-[44px]"
             >
               <Plus className="w-4 h-4" />
-              <span>Create first project</span>
+              <span>Buat proyek pertama</span>
             </button>
           }
         />
@@ -176,8 +151,8 @@ export default function DashboardPage() {
       {state === 'ready' && projects.length === 0 && (
         <EmptyState
           icon={FolderOpen}
-          title="No projects yet"
-          description="Create your first project to start planning with AI."
+          title="Belum ada proyek"
+          description="Buat proyek pertamamu untuk mulai menyusun rencana dengan AI."
           action={
             <button
               type="button"
@@ -185,7 +160,7 @@ export default function DashboardPage() {
               className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-brand-orange text-white hover:bg-brand-orange-hover transition-colors min-h-[44px]"
             >
               <Plus className="w-4 h-4" />
-              <span>Create first project</span>
+              <span>Buat proyek pertama</span>
             </button>
           }
         />
@@ -209,7 +184,7 @@ export default function DashboardPage() {
                 className="inline-flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white bg-canvas-card border border-canvas-border hover:border-slate-600 disabled:opacity-50 transition-colors min-h-[44px]"
               >
                 {loadingMore && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>{loadingMore ? 'Loading more…' : 'Load more'}</span>
+                <span>{loadingMore ? 'Memuat…' : 'Muat lagi'}</span>
               </button>
             </div>
           )}

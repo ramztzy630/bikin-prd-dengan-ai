@@ -99,10 +99,10 @@ export function PlannerChat({ projectId, onNotFound }: PlannerChatProps) {
     return (
       <div className="flex-1 flex items-center justify-center min-h-[400px]">
         <NotFoundState
-          title="Project not found"
-          message="This project does not exist or you do not have permission to view it."
+          title="Proyek tidak ditemukan"
+          message="Proyek ini tidak ada atau kamu tidak punya akses."
           backHref="/dashboard"
-          backLabel="Back to projects"
+          backLabel="Kembali ke proyek"
         />
       </div>
     );

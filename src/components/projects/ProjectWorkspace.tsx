@@ -28,10 +28,10 @@ interface TabItem {
 }
 
 const TABS: TabItem[] = [
-  { key: 'chat', label: 'Planner Chat', icon: Sparkles },
+  { key: 'chat', label: 'Chat', icon: Sparkles },
   { key: 'plan', label: 'Plan', icon: ClipboardList },
-  { key: 'workflow', label: 'Workflow Canvas', icon: Workflow },
-  { key: 'documents', label: 'Documents', icon: FileText },
+  { key: 'workflow', label: 'Alur Kerja', icon: Workflow },
+  { key: 'documents', label: 'Dokumen', icon: FileText },
 ];
 
 interface WorkspaceError {
@@ -85,7 +85,7 @@ export function ProjectWorkspace({
       } else {
         setError({
           code: 'INTERNAL_ERROR',
-          message: 'An unexpected error occurred. Please try again.',
+          message: 'Terjadi kesalahan. Coba lagi.',
         });
       }
     } finally {
@@ -100,7 +100,7 @@ export function ProjectWorkspace({
   if (loading) {
     return (
       <div className="flex-1 flex items-center justify-center min-h-[400px]">
-        <LoadingState message="Loading project workspace…" />
+        <LoadingState message="Memuat ruang kerja…" />
       </div>
     );
   }
@@ -109,10 +109,10 @@ export function ProjectWorkspace({
     return (
       <div className="flex-1 flex items-center justify-center min-h-[400px]">
         <NotFoundState
-          title="Project not found"
-          message="This project does not exist or you do not have permission to view it."
+          title="Proyek tidak ditemukan"
+          message="Proyek ini tidak ada atau kamu tidak punya akses."
           backHref="/dashboard"
-          backLabel="Back to projects"
+          backLabel="Kembali ke proyek"
         />
       </div>
     );
@@ -123,8 +123,8 @@ export function ProjectWorkspace({
       <div className="flex-1 flex items-center justify-center min-h-[400px]">
         <div className="space-y-4">
           <ErrorState
-            title={error?.code ? `Error: ${error.code}` : 'Could not load project'}
-            message={error?.message ?? 'An unexpected error occurred.'}
+            title={error?.code ? `Error: ${error.code}` : 'Gagal memuat proyek'}
+            message={error?.message ?? 'Terjadi kesalahan. Coba lagi.'}
             onRetry={fetchProject}
           />
           {error?.requestId && (
@@ -140,7 +140,13 @@ export function ProjectWorkspace({
   const formattedUpdatedDate = (() => {
     try {
       const d = new Date(project.updated_at);
-      return isNaN(d.getTime()) ? project.updated_at : d.toLocaleDateString();
+      return isNaN(d.getTime())
+        ? project.updated_at
+        : d.toLocaleDateString('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          });
     } catch {
       return project.updated_at;
     }
@@ -157,7 +163,7 @@ export function ProjectWorkspace({
               <Link
                 href="/dashboard"
                 className="p-2 -ml-2 rounded-lg text-slate-400 hover:text-white hover:bg-canvas-card transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
-                aria-label="Back to projects"
+                aria-label="Kembali ke proyek"
               >
                 <ArrowLeft className="w-5 h-5" />
               </Link>
@@ -166,7 +172,7 @@ export function ProjectWorkspace({
                   <h1 className="text-base sm:text-lg font-bold text-white truncate">
                     {project.name}
                   </h1>
-                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-brand-orange-muted text-brand-orange border border-brand-orange/30">
+                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-brand-orange-muted text-brand-orange border border-brand-orange/30 whitespace-nowrap">
                     {project.status}
                   </span>
                 </div>
@@ -184,8 +190,8 @@ export function ProjectWorkspace({
             </div>
           </div>
 
-          {/* Tab Navigation */}
-          <div className="flex space-x-1 sm:space-x-2 overflow-x-auto border-t border-canvas-border/60 pt-1 -mb-px" role="tablist" aria-label="Project Sections">
+          {/* Tab Navigation — desktop only */}
+          <div className="hidden md:flex space-x-2 border-t border-canvas-border/60 pt-1 -mb-px" role="tablist" aria-label="Bagian proyek">
             {TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
@@ -194,7 +200,7 @@ export function ProjectWorkspace({
                   key={tab.key}
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
-                  className={`flex items-center space-x-2 px-3 sm:px-4 py-3 border-b-2 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange ${
+                  className={`flex items-center space-x-2 px-4 py-3 border-b-2 text-sm font-medium transition-colors whitespace-nowrap min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange ${
                     isActive
                       ? 'border-brand-orange text-white font-semibold'
                       : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600'
@@ -224,13 +230,13 @@ export function ProjectWorkspace({
         >
           <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
           <span>
-            <strong className="font-semibold text-amber-300">Belum tersambung ke data asli</strong> — Konten tab ini masih menggunakan data contoh (mock).
+            <strong className="font-semibold text-amber-300">Belum tersambung ke data asli</strong> — Konten tab ini masih menggunakan data contoh.
           </span>
         </div>
       )}
 
       {/* Tab Panels */}
-      <div className="flex-1 flex flex-col overflow-hidden relative">
+      <div className="flex-1 flex flex-col overflow-hidden relative pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
         {activeTab === 'chat' && (
           <PlannerChat
             projectId={project.id}
@@ -240,12 +246,41 @@ export function ProjectWorkspace({
         {activeTab === 'plan' && (
           <PlanView
             projectId={project.id}
+            projectName={project.name}
             onNotFound={() => setNotFound(true)}
           />
         )}
         {activeTab === 'workflow' && <WorkflowCanvas />}
         {activeTab === 'documents' && <DocumentsView />}
       </div>
+
+      {/* Navigasi bawah — mobile */}
+      <nav
+        className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-canvas-border bg-canvas-bg/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
+        aria-label="Navigasi proyek"
+      >
+        <div className="grid grid-cols-4" role="tablist" aria-label="Bagian proyek">
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium transition-colors min-h-[56px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange ${
+                  isActive ? 'text-brand-orange' : 'text-slate-400 hover:text-slate-200'
+                }`}
+                aria-selected={isActive}
+                role="tab"
+              >
+                <Icon className="w-5 h-5" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

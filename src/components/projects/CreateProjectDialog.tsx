@@ -13,6 +13,35 @@ interface CreateProjectDialogProps {
   onCreate?: (project: Project) => void;
 }
 
+const CONTOH_IDE = [
+  {
+    label: 'Aplikasi kasir',
+    name: 'Aplikasi Kasir UMKM',
+    idea: 'Aplikasi kasir untuk warung dan UMKM: kelola produk, transaksi, stok, dan laporan harian.',
+  },
+  {
+    label: 'Pelacak kebiasaan',
+    name: 'Pelacak Kebiasaan',
+    idea: 'Aplikasi pelacak kebiasaan harian dengan pengingat, streak, dan ringkasan mingguan.',
+  },
+  {
+    label: 'Marketplace jasa',
+    name: 'Marketplace Jasa Lokal',
+    idea: 'Marketplace yang menghubungkan penyedia jasa lokal dengan pelanggan, lengkap dengan ulasan dan pembayaran.',
+  },
+];
+
+function terjemahkanPesanValidasi(pesan: string): string {
+  if (pesan === 'Project name is required.') return 'Nama proyek wajib diisi.';
+  const nama = pesan.match(/^Name must be (\d+) characters or less/);
+  if (nama) return `Nama maksimal ${nama[1]} karakter.`;
+  const ide = pesan.match(/^Idea must be (\d+) characters or less/);
+  if (ide) return `Ide maksimal ${ide[1]} karakter.`;
+  const deskripsi = pesan.match(/^Description must be (\d+) characters or less/);
+  if (deskripsi) return `Deskripsi maksimal ${deskripsi[1]} karakter.`;
+  return pesan;
+}
+
 export function CreateProjectDialog({
   open,
   onClose,
@@ -84,7 +113,7 @@ export function CreateProjectDialog({
         });
       } else {
         setGeneralError({
-          message: 'Failed to create project. Please try again.',
+          message: 'Gagal membuat proyek. Coba lagi.',
         });
       }
     } finally {
@@ -114,13 +143,13 @@ export function CreateProjectDialog({
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-canvas-border">
           <h2 id="create-project-title" className="text-base font-bold text-white">
-            New Project
+            Proyek Baru
           </h2>
           <button
             type="button"
             onClick={handleClose}
             className="p-2 rounded-md text-slate-400 hover:text-white hover:bg-canvas-card transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
-            aria-label="Close dialog"
+            aria-label="Tutup dialog"
           >
             <X className="w-5 h-5" />
           </button>
@@ -142,29 +171,50 @@ export function CreateProjectDialog({
             </div>
           )}
 
+          {/* Contoh ide */}
+          <div className="space-y-1.5">
+            <span className="block text-sm font-medium text-slate-300">Contoh ide</span>
+            <div className="flex flex-wrap gap-2">
+              {CONTOH_IDE.map((contoh) => (
+                <button
+                  key={contoh.label}
+                  type="button"
+                  onClick={() => {
+                    setName(contoh.name);
+                    setIdea(contoh.idea);
+                    setErrors({});
+                  }}
+                  className="px-3 py-1.5 rounded-full text-xs font-medium bg-canvas-card border border-canvas-border text-slate-300 hover:text-white hover:border-brand-orange/50 transition-colors min-h-[36px]"
+                >
+                  {contoh.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Name */}
           <div className="space-y-1.5">
             <label
               htmlFor="project-name"
               className="block text-sm font-medium text-slate-300"
             >
-              Project name <span className="text-red-400">*</span>
+              Nama proyek <span className="text-red-400">*</span>
             </label>
             <input
               id="project-name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="My awesome app"
+              placeholder="Contoh: Aplikasi Kasir UMKM"
               maxLength={LIMITS.projectNameMax + 10}
-              className="w-full px-3 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-slate-100 placeholder:text-slate-500 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange min-h-[44px]"
+              className="w-full px-3 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-slate-100 placeholder:text-slate-500 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange min-h-[44px]"
               autoFocus
             />
             <div className="flex justify-between">
               {errors.name ? (
                 <span className="text-xs text-red-400 flex items-center space-x-1">
                   <AlertTriangle className="w-3 h-3" />
-                  <span>{errors.name}</span>
+                  <span>{terjemahkanPesanValidasi(errors.name)}</span>
                 </span>
               ) : (
                 <span />
@@ -181,21 +231,21 @@ export function CreateProjectDialog({
               htmlFor="project-idea"
               className="block text-sm font-medium text-slate-300"
             >
-              Idea
+              Ide
             </label>
             <textarea
               id="project-idea"
               value={idea}
               onChange={(e) => setIdea(e.target.value)}
-              placeholder="Describe your app idea in a few sentences…"
+              placeholder="Ceritakan idemu dalam beberapa kalimat…"
               rows={3}
-              className="w-full px-3 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-slate-100 placeholder:text-slate-500 text-sm resize-y focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+              className="w-full px-3 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-slate-100 placeholder:text-slate-500 text-base resize-y focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
             />
             <div className="flex justify-between">
               {errors.idea ? (
                 <span className="text-xs text-red-400 flex items-center space-x-1">
                   <AlertTriangle className="w-3 h-3" />
-                  <span>{errors.idea}</span>
+                  <span>{terjemahkanPesanValidasi(errors.idea)}</span>
                 </span>
               ) : (
                 <span />
@@ -212,21 +262,21 @@ export function CreateProjectDialog({
               htmlFor="project-desc"
               className="block text-sm font-medium text-slate-300"
             >
-              Description
+              Deskripsi
             </label>
             <textarea
               id="project-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Additional details, tech stack preferences, constraints…"
+              placeholder="Detail tambahan, preferensi teknologi, atau batasan…"
               rows={2}
-              className="w-full px-3 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-slate-100 placeholder:text-slate-500 text-sm resize-y focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+              className="w-full px-3 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-slate-100 placeholder:text-slate-500 text-base resize-y focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
             />
             <div className="flex justify-between">
               {errors.description ? (
                 <span className="text-xs text-red-400 flex items-center space-x-1">
                   <AlertTriangle className="w-3 h-3" />
-                  <span>{errors.description}</span>
+                  <span>{terjemahkanPesanValidasi(errors.description)}</span>
                 </span>
               ) : (
                 <span />
@@ -245,14 +295,14 @@ export function CreateProjectDialog({
               disabled={submitting}
               className="px-4 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white bg-canvas-card border border-canvas-border hover:border-slate-600 transition-colors min-h-[44px]"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
               className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-brand-orange text-white hover:bg-brand-orange-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-[44px]"
             >
-              {submitting ? 'Creating…' : 'Create project'}
+              {submitting ? 'Membuat…' : 'Buat proyek'}
             </button>
           </div>
         </form>
