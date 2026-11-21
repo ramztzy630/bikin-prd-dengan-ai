@@ -67,7 +67,7 @@ export function WorkflowCanvas() {
   );
 
   return (
-    <div className="flex-1 w-full h-full min-h-[550px] relative flex flex-col bg-canvas-bg">
+    <div className="h-[calc(100dvh-17rem)] min-h-[420px] md:h-[calc(100dvh-14rem)] w-full relative bg-canvas-bg">
       {/* Top banner */}
       <div className="absolute top-3 left-3 z-10 flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-canvas-surface/90 border border-canvas-border backdrop-blur-md text-xs shadow-lg">
         <span className="w-2 h-2 rounded-full bg-brand-orange animate-pulse" />
@@ -77,7 +77,7 @@ export function WorkflowCanvas() {
       </div>
 
       {/* Canvas */}
-      <div className="flex-1 w-full h-full min-h-[500px]">
+      <div className="absolute inset-0 w-full">
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -90,6 +90,7 @@ export function WorkflowCanvas() {
           minZoom={0.2}
           maxZoom={2}
           className="bg-canvas-bg"
+          style={{ width: '100%', height: '100%' }}
         >
           <Background
             variant={BackgroundVariant.Dots}
