@@ -108,7 +108,7 @@ export const WorkflowNodeComponent = memo(function WorkflowNodeComponent(
       <Handle
         type="source"
         position={Position.Bottom}
-        className="!w-3 !h-3 !bg-brand-orange !border-2 !border-canvas-card hover:!bg-brand-orange-hover transition-colors"
+        className="!w-3 !h-3 !bg-brand-orange !border-2 !border-canvas-card hover:!brightness-110 transition-colors"
       />
     </div>
   );
