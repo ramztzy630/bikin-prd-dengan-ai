@@ -20,6 +20,12 @@ export interface WorkflowNodeData {
   [key: string]: unknown;
 }
 
+const PHASE_LABELS: Record<string, string> = {
+  foundation: 'Fondasi',
+  marketplace: 'Lokapasar',
+  payments: 'Pembayaran',
+};
+
 const TYPE_CONFIG: Record<
   NodeType,
   { label: string; icon: React.ElementType; badgeClass: string; borderClass: string }
@@ -83,7 +89,7 @@ export const WorkflowNodeComponent = memo(function WorkflowNodeComponent(
         </div>
         {data.phase && (
           <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-brand-orange border border-slate-700 shrink-0">
-            {data.phase}
+            {PHASE_LABELS[data.phase] ?? data.phase}
           </span>
         )}
       </div>
