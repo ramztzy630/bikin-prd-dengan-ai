@@ -18,7 +18,7 @@ const STATUS_STYLES: Record<string, string> = {
 
 export function ProjectCard({ project }: ProjectCardProps) {
   const statusClass = STATUS_STYLES[project.status] ?? STATUS_STYLES.draft;
-  const updatedDate = new Date(project.updated_at).toLocaleDateString('en-US', {
+  const updatedDate = new Date(project.updated_at).toLocaleDateString('id-ID', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

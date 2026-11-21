@@ -25,31 +25,31 @@ const TYPE_CONFIG: Record<
   { label: string; icon: React.ElementType; badgeClass: string; borderClass: string }
 > = {
   milestone: {
-    label: 'Milestone',
+    label: 'Tonggak',
     icon: Flag,
     badgeClass: 'bg-brand-orange-muted text-brand-orange border-brand-orange/40',
     borderClass: 'border-brand-orange/40',
   },
   task: {
-    label: 'Task',
+    label: 'Tugas',
     icon: CheckSquare,
     badgeClass: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
     borderClass: 'border-canvas-border',
   },
   decision: {
-    label: 'Decision',
+    label: 'Keputusan',
     icon: HelpCircle,
     badgeClass: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
     borderClass: 'border-amber-500/30',
   },
   idea: {
-    label: 'Idea',
+    label: 'Ide',
     icon: Lightbulb,
     badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
     borderClass: 'border-emerald-500/30',
   },
   document: {
-    label: 'Document',
+    label: 'Dokumen',
     icon: FileText,
     badgeClass: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
     borderClass: 'border-purple-500/30',

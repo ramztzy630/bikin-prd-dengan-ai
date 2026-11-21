@@ -71,9 +71,9 @@ export function WorkflowCanvas() {
       {/* Top banner */}
       <div className="absolute top-3 left-3 z-10 flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-canvas-surface/90 border border-canvas-border backdrop-blur-md text-xs shadow-lg">
         <span className="w-2 h-2 rounded-full bg-brand-orange animate-pulse" />
-        <span className="text-slate-200 font-medium">Interactive Workflow Canvas</span>
+        <span className="text-slate-200 font-medium">Alur Kerja Interaktif</span>
         <span className="text-slate-500">•</span>
-        <span className="font-mono text-amber-300">Local State (Mock)</span>
+        <span className="font-mono text-amber-300">Data Contoh (Mock)</span>
       </div>
 
       {/* Canvas */}

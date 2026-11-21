@@ -15,68 +15,68 @@ import {
 const phase0Checklist = [
   {
     title: 'Next.js App Router & TypeScript',
-    description: 'Clean Next.js 15 foundation with strict TypeScript configuration and path aliases.',
+    description: 'Fondasi Next.js 15 yang rapi dengan konfigurasi TypeScript ketat dan path alias.',
   },
   {
-    title: 'Tailwind CSS & Canvas Tokens',
-    description: 'Dark navy workspace (#080c14), dotted canvas grid, and restrained orange accents.',
+    title: 'Tailwind CSS & Token Kanvas',
+    description: 'Ruang kerja navy gelap (#080c14), grid kanvas bertitik, dan aksen oranye yang terkendali.',
   },
   {
-    title: 'Server-Only Environment Validation',
-    description: 'Zod-validated CIORA configuration ensuring credentials never leak to the client.',
+    title: 'Validasi Lingkungan Khusus Server',
+    description: 'Konfigurasi CIORA divalidasi Zod agar kredensial tidak pernah bocor ke klien.',
   },
   {
-    title: 'Secret Protection & .gitignore',
-    description: '.gitignore strictly verified to exclude .env.local and all local secret files.',
+    title: 'Perlindungan Rahasia & .gitignore',
+    description: '.gitignore dipastikan mengecualikan .env.local dan semua berkas rahasia lokal.',
   },
   {
-    title: 'Responsive App Shell',
-    description: 'Mobile-first navigation shell designed for Android Termux operation and desktop screens.',
+    title: 'Shell Aplikasi Responsif',
+    description: 'Navigasi mobile-first yang nyaman di Android Termux maupun layar desktop.',
   },
 ];
 
 const roadmapPhases = [
   {
-    phase: 'Phase 0',
-    name: 'Foundation',
-    status: 'Ready',
+    phase: 'Fase 0',
+    name: 'Fondasi',
+    status: 'Siap',
     active: true,
-    desc: 'App router, design tokens, env validation, responsive shell.',
+    desc: 'App router, token desain, validasi lingkungan, shell responsif.',
   },
   {
-    phase: 'Phase 1',
-    name: 'Auth & Projects',
-    status: 'Upcoming',
+    phase: 'Fase 1',
+    name: 'Autentikasi & Proyek',
+    status: 'Mendatang',
     active: false,
-    desc: 'Supabase SSR auth, project CRUD, RLS isolation.',
+    desc: 'Autentikasi Supabase SSR, CRUD proyek, isolasi RLS.',
   },
   {
-    phase: 'Phase 2',
-    name: 'AI Planning',
-    status: 'Upcoming',
+    phase: 'Fase 2',
+    name: 'Perencanaan AI',
+    status: 'Mendatang',
     active: false,
-    desc: 'CIORA server route, go/gemini-3.8-flash, structured plans.',
+    desc: 'Route server CIORA, go/gemini-3.8-flash, plan terstruktur.',
   },
   {
-    phase: 'Phase 3',
-    name: 'Workflow Canvas',
-    status: 'Upcoming',
+    phase: 'Fase 3',
+    name: 'Kanvas Alur Kerja',
+    status: 'Mendatang',
     active: false,
-    desc: 'Node/edge graph editor, viewport persistence, mobile fallback.',
+    desc: 'Editor graf node/edge, penyimpanan viewport, fallback mobile.',
   },
   {
-    phase: 'Phase 4',
-    name: 'Documents & ZIP',
-    status: 'Upcoming',
+    phase: 'Fase 4',
+    name: 'Dokumen & ZIP',
+    status: 'Mendatang',
     active: false,
-    desc: 'PRD, brief, agent instructions generator, secret-free ZIP export.',
+    desc: 'Generator PRD, brief, instruksi agen, ekspor ZIP tanpa rahasia.',
   },
   {
-    phase: 'Phase 5',
-    name: 'Release Hardening',
-    status: 'Upcoming',
+    phase: 'Fase 5',
+    name: 'Pengerasan Rilis',
+    status: 'Mendatang',
     active: false,
-    desc: 'Security checks, accessibility audit, Vercel deployment.',
+    desc: 'Pemeriksaan keamanan, audit aksesibilitas, deploy Vercel.',
   },
 ];
 
@@ -87,7 +87,7 @@ export default function HomePage() {
       <section className="text-center sm:text-left space-y-6">
         <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full text-xs font-mono bg-brand-orange-muted border border-brand-orange/40 text-brand-orange">
           <span className="w-2 h-2 rounded-full bg-brand-orange" />
-          <span>PHASE 0 FOUNDATION COMPLETED</span>
+          <span>FONDASI FASE 0 SELESAI</span>
         </div>
 
         <div className="space-y-3">
@@ -95,8 +95,8 @@ export default function HomePage() {
             BIKIN PRD DENGAN AI
           </h1>
           <p className="text-base sm:text-xl text-slate-400 max-w-3xl leading-relaxed">
-            A visual AI workspace turning unstructured app ideas into actionable project plans,
-            connected workflow canvases, and agent-ready Markdown documentation packages.
+            Ruang kerja AI yang mengubah ide aplikasi menjadi rencana proyek yang jelas,
+            kanvas alur kerja yang saling terhubung, dan dokumen Markdown siap pakai.
           </p>
         </div>
 
@@ -105,7 +105,7 @@ export default function HomePage() {
           <div className="flex items-center space-x-3 p-3.5 rounded-lg bg-canvas-card border border-canvas-border">
             <Cpu className="w-5 h-5 text-brand-orange shrink-0" />
             <div className="text-left text-xs">
-              <span className="block font-semibold text-slate-200">AI Provider</span>
+              <span className="block font-semibold text-slate-200">Penyedia AI</span>
               <span className="text-slate-400 font-mono">CIORA (go/gemini-3.8-flash)</span>
             </div>
           </div>
@@ -113,35 +113,35 @@ export default function HomePage() {
           <div className="flex items-center space-x-3 p-3.5 rounded-lg bg-canvas-card border border-canvas-border">
             <Lock className="w-5 h-5 text-emerald-400 shrink-0" />
             <div className="text-left text-xs">
-              <span className="block font-semibold text-slate-200">Security Boundary</span>
-              <span className="text-slate-400 font-mono">Server-only API routes</span>
+              <span className="block font-semibold text-slate-200">Batas Keamanan</span>
+              <span className="text-slate-400 font-mono">Route API khusus server</span>
             </div>
           </div>
 
           <div className="flex items-center space-x-3 p-3.5 rounded-lg bg-canvas-card border border-canvas-border">
             <Workflow className="w-5 h-5 text-brand-accent shrink-0" />
             <div className="text-left text-xs">
-              <span className="block font-semibold text-slate-200">Visual Canvas</span>
-              <span className="text-slate-400 font-mono">Connected workflow graph</span>
+              <span className="block font-semibold text-slate-200">Kanvas Visual</span>
+              <span className="text-slate-400 font-mono">Graf alur kerja terhubung</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Phase 0 Deliverables Card */}
+      {/* Hasil Fase 0 Card */}
       <section className="rounded-xl border border-canvas-border bg-canvas-surface/80 p-6 sm:p-8 backdrop-blur-sm space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-canvas-border pb-4">
           <div>
             <h2 className="text-lg sm:text-xl font-bold text-white flex items-center space-x-2">
               <Layers className="w-5 h-5 text-brand-orange" />
-              <span>Phase 0 Deliverables</span>
+              <span>Hasil Fase 0</span>
             </h2>
             <p className="text-xs text-slate-400 mt-1">
-              Core platform scaffolding and security foundations configured according to AGENTS.md and PRD.md.
+              Fondasi platform dan keamanan inti yang disusun sesuai AGENTS.md dan PRD.md.
             </p>
           </div>
           <div className="self-start sm:self-auto px-3 py-1 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-medium">
-            100% Verified
+            100% Terverifikasi
           </div>
         </div>
 
@@ -161,14 +161,14 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Implementation Roadmap */}
+      {/* Peta Jalan Implementasi */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-base sm:text-lg font-bold text-white flex items-center space-x-2">
             <Terminal className="w-4 h-4 text-brand-orange" />
-            <span>Implementation Roadmap</span>
+            <span>Peta Jalan Implementasi</span>
           </h2>
-          <span className="text-xs text-slate-400 font-mono">Phase 0 of 5</span>
+          <span className="text-xs text-slate-400 font-mono">Fase 0 dari 5</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">

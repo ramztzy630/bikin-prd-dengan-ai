@@ -53,10 +53,10 @@ export function DocumentsView() {
       <aside className="w-full md:w-72 lg:w-80 shrink-0 bg-canvas-surface/40 p-3 sm:p-4 space-y-2 overflow-y-auto">
         <div className="flex items-center justify-between px-2 py-1">
           <span className="text-xs font-mono uppercase text-slate-400 tracking-wider">
-            Generated Documents
+            Dokumen Tersedia
           </span>
           <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
-            {documents.length} files
+            {documents.length} berkas
           </span>
         </div>
 
@@ -106,25 +106,25 @@ export function DocumentsView() {
                 {activeDoc.file_name}
               </h2>
               <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                version {activeDoc.version}
+                versi {activeDoc.version}
               </span>
             </div>
             <div className="flex items-center space-x-2 text-xs text-slate-400">
               <Clock className="w-3.5 h-3.5" />
               <span>
-                Updated {new Date(activeDoc.updated_at).toLocaleDateString()}
+                Diperbarui {new Date(activeDoc.updated_at).toLocaleDateString('id-ID')}
               </span>
               <span>•</span>
               <span className="text-emerald-400 flex items-center space-x-1">
                 <CheckCircle2 className="w-3 h-3" />
-                <span>Sanitized Output</span>
+                <span>Konten Aman</span>
               </span>
             </div>
           </div>
 
           <div className="flex items-center space-x-2">
             <span className="px-2.5 py-1 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono">
-              MOCK PREVIEW
+              PRATINJAU CONTOH
             </span>
           </div>
         </div>

@@ -12,10 +12,10 @@ interface NotFoundStateProps {
 }
 
 export function NotFoundState({
-  title = 'Not found',
-  message = 'The resource you are looking for does not exist or you do not have access.',
+  title = 'Tidak ditemukan',
+  message = 'Halaman yang kamu cari tidak ada atau kamu tidak punya akses.',
   backHref = '/dashboard',
-  backLabel = 'Back to dashboard',
+  backLabel = 'Kembali ke dashboard',
 }: NotFoundStateProps) {
   return (
     <div className="flex flex-col items-center justify-center py-20 px-4 text-center">

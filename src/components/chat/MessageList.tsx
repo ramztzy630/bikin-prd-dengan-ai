@@ -60,7 +60,7 @@ export function MessageList({ messages, pending }: MessageListProps) {
             >
               {msg.content}
               <div className="mt-1.5 text-[10px] text-slate-500 font-mono">
-                {new Date(msg.created_at).toLocaleTimeString('en-US', {
+                {new Date(msg.created_at).toLocaleTimeString('id-ID', {
                   hour: '2-digit',
                   minute: '2-digit',
                 })}
@@ -77,7 +77,7 @@ export function MessageList({ messages, pending }: MessageListProps) {
             <Sparkles className="w-4 h-4 text-brand-accent" />
           </div>
           <div className="rounded-lg px-4 py-3 bg-canvas-card border border-canvas-border">
-            <div className="flex space-x-1.5" role="status" aria-label="AI is thinking">
+            <div className="flex space-x-1.5" role="status" aria-label="AI sedang menulis">
               <span className="w-2 h-2 rounded-full bg-slate-500 animate-bounce" style={{ animationDelay: '0ms' }} />
               <span className="w-2 h-2 rounded-full bg-slate-500 animate-bounce" style={{ animationDelay: '150ms' }} />
               <span className="w-2 h-2 rounded-full bg-slate-500 animate-bounce" style={{ animationDelay: '300ms' }} />

@@ -10,8 +10,8 @@ interface ErrorStateProps {
 }
 
 export function ErrorState({
-  title = 'Something went wrong',
-  message = 'An unexpected error occurred. Please try again.',
+  title = 'Terjadi kesalahan',
+  message = 'Terjadi kesalahan. Coba lagi.',
   onRetry,
 }: ErrorStateProps) {
   return (
@@ -28,7 +28,7 @@ export function ErrorState({
           className="mt-5 inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-medium bg-canvas-card border border-canvas-border text-slate-200 hover:bg-canvas-surface hover:border-brand-orange/50 transition-colors min-h-[44px]"
         >
           <RefreshCw className="w-4 h-4" />
-          <span>Try again</span>
+          <span>Coba lagi</span>
         </button>
       )}
     </div>

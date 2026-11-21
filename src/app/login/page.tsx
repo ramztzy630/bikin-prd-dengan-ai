@@ -31,16 +31,16 @@ export default function LoginPage() {
       });
 
       if (authError) {
-        setError('Invalid email or password. Please check your credentials and try again.');
+        setError('Email atau kata sandi salah. Periksa lagi lalu coba kembali.');
       } else {
         window.location.href = '/dashboard';
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : '';
       if (message.includes('Supabase public configuration')) {
-        setError('Auth is not configured yet. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.');
+        setError('Autentikasi belum dikonfigurasi. Hubungi pengelola aplikasi.');
       } else {
-        setError('An unexpected error occurred during sign in. Please try again.');
+        setError('Terjadi kesalahan saat masuk. Coba lagi.');
       }
     } finally {
       setLoading(false);
@@ -59,10 +59,10 @@ export default function LoginPage() {
             <div className="w-10 h-10 rounded-lg bg-slate-900 border border-canvas-border flex items-center justify-center">
               <Layers className="w-5 h-5 text-brand-orange" />
             </div>
-            <span className="text-lg font-bold text-white">BIKIN PRD</span>
+            <span className="text-lg font-bold text-white">BIKIN PRD DENGAN AI</span>
           </Link>
           <p className="text-sm text-slate-400">
-            Sign in to your account to continue
+            Masuk untuk melanjutkan ke ruang kerjamu
           </p>
         </div>
 
@@ -88,7 +88,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-slate-100 placeholder:text-slate-500 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange min-h-[44px]"
+                className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-slate-100 placeholder:text-slate-500 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange min-h-[48px]"
                 autoComplete="email"
               />
             </div>
@@ -96,7 +96,7 @@ export default function LoginPage() {
 
           <div className="space-y-1.5">
             <label htmlFor="password" className="block text-sm font-medium text-slate-300">
-              Password
+              Kata sandi
             </label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
@@ -107,7 +107,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-slate-100 placeholder:text-slate-500 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange min-h-[44px]"
+                className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-slate-100 placeholder:text-slate-500 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange min-h-[48px]"
                 autoComplete="current-password"
               />
             </div>
@@ -119,14 +119,14 @@ export default function LoginPage() {
             className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-brand-orange text-white hover:bg-brand-orange-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-[44px]"
           >
             <LogIn className="w-4 h-4" />
-            <span>{loading ? 'Signing in…' : 'Sign in'}</span>
+            <span>{loading ? 'Masuk…' : 'Masuk'}</span>
           </button>
         </form>
 
         <p className="text-center text-xs text-slate-500">
-          Don&apos;t have an account?{' '}
+          Belum punya akun?{' '}
           <span className="text-slate-400">
-            Sign-up is not yet implemented.
+            Pendaftaran belum tersedia.
           </span>
         </p>
       </div>
