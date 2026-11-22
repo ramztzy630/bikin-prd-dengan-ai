@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ReactFlow,
   Background,
@@ -8,8 +8,6 @@ import {
   MiniMap,
   useNodesState,
   useEdgesState,
-  addEdge,
-  type Connection,
   type Edge,
   type Node,
   BackgroundVariant,
@@ -17,8 +15,21 @@ import {
 import '@xyflow/react/dist/style.css';
 
 import { WorkflowNodeComponent } from './WorkflowNodeComponent';
-import { MOCK_WORKFLOW_NODES, MOCK_WORKFLOW_EDGES } from '@/lib/mock/data';
-import type { WorkflowNode, WorkflowEdge } from '@/lib/types/api';
+import { LoadingState, ErrorState, EmptyState } from '@/components/ui';
+import { ApiClientError } from '@/lib/api/client';
+import {
+  getWorkflow,
+  createWorkflowFromPlan,
+  workflowErrorMessage,
+  createOverwriteConfirmation,
+} from '@/lib/api/workflow';
+import { listPlans } from '@/lib/api/plans';
+import type {
+  GetWorkflowResponse,
+  WorkflowNode,
+  WorkflowEdge,
+  PlanSummary,
+} from '@/lib/types/api';
 import { X } from 'lucide-react';
 
 const nodeTypes = {
@@ -38,6 +49,9 @@ const PHASE_LABELS: Record<string, string> = {
   marketplace: 'Lokapasar',
   payments: 'Pembayaran',
 };
+
+const CANVAS_HEIGHT =
+  'h-[calc(100dvh-17rem)] min-h-[420px] md:h-[calc(100dvh-14rem)]';
 
 function mapWorkflowToReactFlow(
   rawNodes: WorkflowNode[],
@@ -67,16 +81,83 @@ function mapWorkflowToReactFlow(
   return { initialNodes, initialEdges };
 }
 
-export function WorkflowCanvas() {
+interface CanvasError {
+  code: string;
+  requestId: string;
+}
+
+interface WorkflowCanvasProps {
+  projectId: string;
+  onGoToPlan: () => void;
+  onNotFound: () => void;
+}
+
+export function WorkflowCanvas({
+  projectId,
+  onGoToPlan,
+  onNotFound,
+}: WorkflowCanvasProps) {
+  const [graph, setGraph] = useState<{
+    nodes: WorkflowNode[];
+    edges: WorkflowEdge[];
+  } | null>(null);
+  const [plans, setPlans] = useState<PlanSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<CanvasError | null>(null);
   const [selectedNode, setSelectedNode] = useState<WorkflowNode | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<CanvasError | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const { initialNodes, initialEdges } = useMemo(
-    () => mapWorkflowToReactFlow(MOCK_WORKFLOW_NODES, MOCK_WORKFLOW_EDGES),
-    []
+  const notFoundRef = useRef(onNotFound);
+  notFoundRef.current = onNotFound;
+
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+
+  const applyGraph = useCallback(
+    (data: GetWorkflowResponse) => {
+      const { initialNodes, initialEdges } = mapWorkflowToReactFlow(
+        data.nodes,
+        data.edges
+      );
+      setNodes(initialNodes);
+      setEdges(initialEdges);
+      setGraph({ nodes: data.nodes, edges: data.edges });
+      setSelectedNode(null);
+    },
+    [setNodes, setEdges]
   );
 
-  const [nodes, , onNodesChange] = useNodesState(initialNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getWorkflow(projectId);
+      applyGraph(data);
+      if (data.nodes.length === 0) {
+        const list = await listPlans(projectId);
+        setPlans(list.plans);
+      }
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        if (err.status === 404 || err.code === 'NOT_FOUND') {
+          notFoundRef.current();
+          return;
+        }
+        if (err.status === 401 || err.code === 'UNAUTHORIZED') return;
+        setError({ code: err.code, requestId: err.requestId });
+      } else {
+        setError({ code: 'INTERNAL_ERROR', requestId: '' });
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [projectId, applyGraph]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   useEffect(() => {
     if (!selectedNode) return;
@@ -89,19 +170,200 @@ export function WorkflowCanvas() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedNode]);
 
-  const onConnect = useCallback(
-    (params: Connection) => setEdges((eds) => addEdge({ ...params, style: { stroke: '#f97316', strokeWidth: 2 } }, eds)),
-    [setEdges]
+  const newestVersion = plans.reduce(
+    (max, plan) => (plan.version > max ? plan.version : max),
+    0
   );
 
+  const runCreate = useCallback(
+    async (version: number) => {
+      setCreating(true);
+      setCreateError(null);
+      try {
+        await createWorkflowFromPlan(projectId, version);
+        const data = await getWorkflow(projectId);
+        applyGraph(data);
+        setConfirmOpen(false);
+        setPlans([]);
+      } catch (err) {
+        if (err instanceof ApiClientError) {
+          if (err.status === 404 || err.code === 'NOT_FOUND') {
+            notFoundRef.current();
+            return;
+          }
+          if (err.status === 401 || err.code === 'UNAUTHORIZED') return;
+          setCreateError({ code: err.code, requestId: err.requestId });
+        } else {
+          setCreateError({ code: 'INTERNAL_ERROR', requestId: '' });
+        }
+      } finally {
+        setCreating(false);
+      }
+    },
+    [projectId, applyGraph]
+  );
+
+  if (loading) {
+    return (
+      <div className={`${CANVAS_HEIGHT} w-full flex items-center justify-center`}>
+        <LoadingState message="Memuat alur kerja…" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className={`${CANVAS_HEIGHT} w-full flex items-center justify-center`}>
+        <div className="space-y-4">
+          <ErrorState
+            title={error.code ? `Error: ${error.code}` : 'Gagal memuat alur kerja'}
+            message={workflowErrorMessage({ code: error.code })}
+            onRetry={load}
+          />
+          {error.requestId && (
+            <p className="text-center text-xs font-mono text-slate-500">
+              Request ID: {error.requestId}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (!graph) {
+    return <div className={CANVAS_HEIGHT} />;
+  }
+
+  if (graph.nodes.length === 0) {
+    const hasPlans = plans.length > 0;
+    return (
+      <div className={`${CANVAS_HEIGHT} w-full flex items-center justify-center`}>
+        <div className="w-full">
+          <EmptyState
+            title="Belum ada alur kerja"
+            description={
+              hasPlans
+                ? undefined
+                : 'Buat plan dulu di tab Plan, lalu buat alur kerja darinya.'
+            }
+            action={
+              hasPlans ? (
+                <button
+                  type="button"
+                  onClick={() => void runCreate(newestVersion)}
+                  disabled={creating}
+                  className="inline-flex items-center rounded-lg bg-brand-orange px-4 py-2.5 text-sm font-semibold text-slate-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 min-h-[44px]"
+                >
+                  {creating ? 'Menyusun…' : 'Buat Alur Kerja dari Plan'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onGoToPlan}
+                  className="inline-flex items-center rounded-lg bg-brand-orange px-4 py-2.5 text-sm font-semibold text-slate-950 hover:brightness-110 min-h-[44px]"
+                >
+                  Ke tab Plan
+                </button>
+              )
+            }
+          />
+          {creating && (
+            <p className="text-center text-xs text-slate-400">
+              Sedang menyusun alur kerja…
+            </p>
+          )}
+          {createError && (
+            <div className="mt-2 text-center">
+              <p className="text-sm text-red-400">
+                {workflowErrorMessage({ code: createError.code })}
+              </p>
+              {createError.requestId && (
+                <p className="mt-1 text-xs font-mono text-slate-500">
+                  Request ID: {createError.requestId}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="h-[calc(100dvh-17rem)] min-h-[420px] md:h-[calc(100dvh-14rem)] w-full relative bg-canvas-bg">
-      {/* Top banner */}
-      <div className="absolute top-3 left-3 z-10 flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-canvas-surface/90 border border-canvas-border backdrop-blur-md text-xs shadow-lg">
-        <span className="w-2 h-2 rounded-full bg-brand-orange animate-pulse" />
-        <span className="text-slate-200 font-medium">Alur Kerja Interaktif</span>
-        <span className="text-slate-500">•</span>
-        <span className="font-mono text-amber-300">Data Contoh (Mock)</span>
+    <div className={`${CANVAS_HEIGHT} w-full relative bg-canvas-bg`}>
+      {/* Top bar */}
+      <div className="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-start justify-between gap-2">
+        <div className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-canvas-surface/90 border border-canvas-border backdrop-blur-md text-xs shadow-lg">
+          <span className="w-2 h-2 rounded-full bg-brand-orange animate-pulse" />
+          <span className="text-slate-200 font-medium">Alur Kerja</span>
+          <span className="text-slate-500">•</span>
+          <span className="text-slate-500">dari plan terbaru</span>
+        </div>
+        <div className="relative flex flex-col items-end gap-2">
+          <button
+            type="button"
+            onClick={() => setConfirmOpen(true)}
+            disabled={creating || confirmOpen}
+            className="rounded-lg border border-canvas-border bg-canvas-surface/90 px-3 py-1.5 text-xs font-medium text-slate-200 backdrop-blur-md shadow-lg hover:border-brand-orange/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
+          >
+            {creating ? 'Menyusun…' : 'Buat Ulang dari Plan'}
+          </button>
+          {confirmOpen && (
+            <div
+              role="dialog"
+              aria-label="Konfirmasi buat ulang alur kerja"
+              className="w-64 rounded-lg border border-canvas-border bg-canvas-surface p-3 text-xs shadow-2xl"
+            >
+              <p className="text-slate-200">
+                Alur kerja yang ada akan diganti dengan versi dari plan terbaru.
+                Lanjutkan?
+              </p>
+              {creating && (
+                <p className="mt-2 text-slate-400">
+                  Sedang menyusun alur kerja…
+                </p>
+              )}
+              {createError && (
+                <div className="mt-2">
+                  <p className="text-red-400">
+                    {workflowErrorMessage({ code: createError.code })}
+                  </p>
+                  {createError.requestId && (
+                    <p className="mt-1 font-mono text-[10px] text-slate-500">
+                      Request ID: {createError.requestId}
+                    </p>
+                  )}
+                </div>
+              )}
+              <div className="mt-3 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (creating) return;
+                    setConfirmOpen(false);
+                    setCreateError(null);
+                  }}
+                  disabled={creating}
+                  className="rounded-md border border-canvas-border px-3 py-1.5 font-medium text-slate-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    createOverwriteConfirmation(() => {
+                      void runCreate(newestVersion);
+                    })(true)
+                  }
+                  disabled={creating}
+                  className="rounded-md bg-brand-orange px-3 py-1.5 font-semibold text-slate-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
+                >
+                  {creating ? 'Menyusun…' : 'Ya, ganti'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Canvas */}
@@ -111,8 +373,11 @@ export function WorkflowCanvas() {
           edges={edges}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
-          onConnect={onConnect}
-          onNodeClick={(_, node) => setSelectedNode(MOCK_WORKFLOW_NODES.find((item) => item.node_key === node.id) ?? null)}
+          onNodeClick={(_, node) =>
+            setSelectedNode(
+              graph.nodes.find((item) => item.node_key === node.id) ?? null
+            )
+          }
           nodeTypes={nodeTypes}
           fitView
           fitViewOptions={{ padding: 0.2 }}
