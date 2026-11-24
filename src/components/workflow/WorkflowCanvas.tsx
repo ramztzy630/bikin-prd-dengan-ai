@@ -24,6 +24,7 @@ import {
   createOverwriteConfirmation,
 } from '@/lib/api/workflow';
 import { listPlans } from '@/lib/api/plans';
+import { PHASE_LABELS } from '@/lib/phases';
 import type {
   GetWorkflowResponse,
   WorkflowNode,
@@ -42,12 +43,6 @@ const NODE_TYPE_LABELS: Record<WorkflowNode['node_type'], string> = {
   decision: 'Keputusan',
   idea: 'Ide',
   document: 'Dokumen',
-};
-
-const PHASE_LABELS: Record<string, string> = {
-  foundation: 'Fondasi',
-  marketplace: 'Lokapasar',
-  payments: 'Pembayaran',
 };
 
 const CANVAS_HEIGHT =
