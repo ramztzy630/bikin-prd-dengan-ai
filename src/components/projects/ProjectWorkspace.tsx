@@ -9,7 +9,6 @@ import {
   ClipboardList,
   ArrowLeft,
   Calendar,
-  AlertTriangle,
 } from 'lucide-react';
 import type { Project, GetProjectResponse } from '@/lib/types/api';
 import { apiFetch, ApiClientError } from '@/lib/api/client';
@@ -221,20 +220,6 @@ export function ProjectWorkspace({
         </div>
       </div>
 
-      {/* Mock Data Notice Banner */}
-      {activeTab !== 'chat' && activeTab !== 'plan' && activeTab !== 'workflow' && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-2.5 text-xs text-amber-200 flex items-center justify-center space-x-2 shrink-0"
-        >
-          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
-          <span>
-            <strong className="font-semibold text-amber-300">Belum tersambung ke data asli</strong> — Konten tab ini masih menggunakan data contoh.
-          </span>
-        </div>
-      )}
-
       {/* Tab Panels */}
       <div className="flex-1 flex flex-col overflow-hidden relative pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
         {activeTab === 'chat' && (
@@ -257,7 +242,12 @@ export function ProjectWorkspace({
             onNotFound={() => setNotFound(true)}
           />
         )}
-        {activeTab === 'documents' && <DocumentsView />}
+        {activeTab === 'documents' && (
+          <DocumentsView
+            projectId={project.id}
+            onNotFound={() => setNotFound(true)}
+          />
+        )}
       </div>
 
       {/* Navigasi bawah — mobile */}
