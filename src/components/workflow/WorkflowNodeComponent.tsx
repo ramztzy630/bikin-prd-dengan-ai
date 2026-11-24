@@ -9,6 +9,7 @@ import {
   FileText,
   Flag
 } from 'lucide-react';
+import { PHASE_LABELS } from '@/lib/phases';
 import type { NodeType } from '@/lib/types/api';
 
 export interface WorkflowNodeData {
@@ -19,12 +20,6 @@ export interface WorkflowNodeData {
   node_key: string;
   [key: string]: unknown;
 }
-
-const PHASE_LABELS: Record<string, string> = {
-  foundation: 'Fondasi',
-  marketplace: 'Lokapasar',
-  payments: 'Pembayaran',
-};
 
 const TYPE_CONFIG: Record<
   NodeType,
