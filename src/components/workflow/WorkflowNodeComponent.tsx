@@ -1,8 +1,8 @@
 'use client';
 
-import React, { memo } from 'react';
+import React, { memo, useContext } from 'react';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
-import { PHASE_LABELS } from '@/lib/phases';
+import { PhaseNamesContext } from './phase-names';
 import { UNTITLED_NODE, type CanvasNode } from '@/lib/api/workflow';
 import type { NodeType } from '@/lib/types/api';
 
@@ -23,6 +23,8 @@ const HANDLE_CLASS =
 export const WorkflowNodeComponent = memo(function WorkflowNodeComponent(
   { data, selected }: NodeProps<Node<WorkflowNodeData>>
 ) {
+  const phases = useContext(PhaseNamesContext);
+
   return (
     <div
       className={`min-w-[220px] max-w-[280px] rounded-lg bg-canvas-card border ${selected ? 'border-accent' : 'border-canvas-border'} p-3.5 shadow-lg shadow-black/40 text-left transition-shadow hover:shadow-xl focus:outline-none`}
@@ -40,9 +42,9 @@ export const WorkflowNodeComponent = memo(function WorkflowNodeComponent(
             {NODE_TYPE_LABELS[data.node_type]}
           </span>
         </div>
-        {data.phase && (
-          <span className="text-[9px] px-1.5 py-0.5 rounded bg-neutral-800 text-accent border border-neutral-700 shrink-0">
-            {PHASE_LABELS[data.phase] ?? data.phase}
+        {data.phase && data.node_type !== 'milestone' && (
+          <span className="text-[9px] px-1.5 py-0.5 rounded bg-neutral-800 text-accent border border-neutral-700 truncate max-w-[150px]">
+            {phases.get(data.phase) ?? data.phase}
           </span>
         )}
       </div>

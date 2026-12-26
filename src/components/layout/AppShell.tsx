@@ -29,8 +29,8 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas-bg text-neutral-100">
-      <header className="sticky top-0 z-50 border-b border-canvas-border bg-canvas-bg/90">
+    <div className="min-h-dvh flex flex-col bg-canvas-bg text-neutral-100">
+      <header className="sticky top-0 z-50 border-b border-canvas-border bg-canvas-bg">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14">
             <Link

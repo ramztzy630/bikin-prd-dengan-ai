@@ -16,6 +16,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
+import { PhaseNamesContext, phaseNames } from './phase-names';
 import { WorkflowNodeComponent, type WorkflowNodeData } from './WorkflowNodeComponent';
 import { NodePanel } from './NodePanel';
 import { LoadingState, ErrorState, EmptyState } from '@/components/ui';
@@ -59,8 +60,7 @@ const SAVE_STATUS_LABELS: Record<SaveStatus, string> = {
 // waits for them so it never loads a graph older than the last edit.
 const leavingSaves = new Map<string, Promise<void>>();
 
-const CANVAS_HEIGHT =
-  'h-[calc(100dvh-17rem)] min-h-[420px] md:h-[calc(100dvh-14rem)]';
+const CANVAS_HEIGHT = 'flex-1 min-h-[420px]';
 
 function toFlow(data: GetWorkflowResponse): {
   nodes: FlowNode[];
@@ -283,6 +283,7 @@ export function WorkflowCanvas({
     void saver.flush();
   }
 
+  const phases = useMemo(() => phaseNames(nodes), [nodes]);
   const closePanel = useCallback(() => setSelectedId(null), []);
   const selectedNode = nodes.find((n) => n.id === selectedId) ?? null;
 
@@ -511,6 +512,7 @@ export function WorkflowCanvas({
 
       {/* Canvas */}
       <div ref={canvasRef} className="absolute inset-0 w-full">
+        <PhaseNamesContext.Provider value={phases}>
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -557,6 +559,7 @@ export function WorkflowCanvas({
             className={`!bg-canvas-surface !border !border-canvas-border !rounded-lg overflow-hidden !hidden sm:!block ${selectedNode ? 'md:!hidden' : ''}`}
           />
         </ReactFlow>
+        </PhaseNamesContext.Provider>
       </div>
       {selectedNode && (
         <NodePanel
@@ -564,6 +567,7 @@ export function WorkflowCanvas({
           node={selectedNode}
           nodes={nodes}
           edges={edges}
+          phases={phases}
           onChange={(patch) => updateNode(selectedNode.id, patch)}
           onConnect={(target) => connect(selectedNode.id, target)}
           onDisconnect={disconnect}

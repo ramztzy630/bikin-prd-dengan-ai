@@ -143,7 +143,7 @@ export function ProjectWorkspace({
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden">
       {/* Project Sub-Header */}
-      <div className="bg-canvas-surface/95 border-b border-canvas-border px-4 sm:px-6 lg:px-8 pt-4 pb-0 shrink-0">
+      <div className="bg-canvas-surface border-b border-canvas-border px-4 sm:px-6 lg:px-8 pt-4 pb-0 shrink-0">
         <div className="max-w-7xl mx-auto space-y-3">
           {/* Top row: back link & title */}
           <div className="flex items-center justify-between gap-2">
@@ -235,7 +235,7 @@ export function ProjectWorkspace({
 
       {/* Navigasi bawah — mobile */}
       <nav
-        className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-canvas-border bg-canvas-bg/95 pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-canvas-border bg-canvas-bg pb-[env(safe-area-inset-bottom)]"
         aria-label="Navigasi proyek"
       >
         <div className="grid grid-cols-4" role="tablist" aria-label="Bagian proyek">

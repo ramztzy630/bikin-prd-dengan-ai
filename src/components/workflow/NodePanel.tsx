@@ -5,7 +5,6 @@ import type { Edge, Node } from '@xyflow/react';
 import { X } from 'lucide-react';
 import { NODE_TYPE_LABELS, type WorkflowNodeData } from './WorkflowNodeComponent';
 import { canConnect, UNTITLED_NODE } from '@/lib/api/workflow';
-import { PHASE_LABELS } from '@/lib/phases';
 import type { NodeType } from '@/lib/types/api';
 
 type FlowNode = Node<WorkflowNodeData>;
@@ -14,6 +13,7 @@ interface NodePanelProps {
   node: FlowNode;
   nodes: FlowNode[];
   edges: Edge[];
+  phases: Map<string, string>;
   onChange: (patch: Partial<WorkflowNodeData>) => void;
   onConnect: (targetId: string) => void;
   onDisconnect: (edgeId: string) => void;
@@ -28,24 +28,11 @@ const LABEL_CLASS = 'block text-sm font-medium text-neutral-300';
 const titleOf = (node: FlowNode | undefined) =>
   node?.data.title.trim() || UNTITLED_NODE;
 
-/** Plan phases are stored as keys; their milestone node carries the name. */
-function phaseOptions(nodes: FlowNode[]): Array<{ key: string; label: string }> {
-  const options = new Map<string, string>();
-  for (const { data } of nodes) {
-    if (!data.phase) continue;
-    if (data.node_type === 'milestone') {
-      options.set(data.phase, PHASE_LABELS[data.phase] ?? (data.title.trim() || data.phase));
-    } else if (!options.has(data.phase)) {
-      options.set(data.phase, PHASE_LABELS[data.phase] ?? data.phase);
-    }
-  }
-  return [...options].map(([key, label]) => ({ key, label }));
-}
-
 export function NodePanel({
   node,
   nodes,
   edges,
+  phases,
   onChange,
   onConnect,
   onDisconnect,
@@ -76,7 +63,7 @@ export function NodePanel({
   return (
     <aside
       aria-label="Ubah node"
-      className="absolute z-20 inset-x-0 bottom-0 max-h-[75%] overflow-y-auto rounded-t-lg border border-canvas-border bg-canvas-surface p-4 shadow-lg md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[min(360px,35vw)] md:rounded-none md:border-y-0 md:border-r-0 md:border-l md:p-5"
+      className="fixed z-50 inset-x-0 bottom-0 max-h-[70dvh] overflow-y-auto overscroll-contain rounded-t-lg border border-canvas-border bg-canvas-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lg md:absolute md:z-20 md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[min(360px,35vw)] md:rounded-none md:border-y-0 md:border-r-0 md:border-l md:p-5"
     >
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-base font-semibold text-white">Ubah node</h2>
@@ -138,7 +125,7 @@ export function NodePanel({
               className={FIELD_CLASS}
             >
               <option value="">Tanpa fase</option>
-              {phaseOptions(nodes).map(({ key, label }) => (
+              {[...phases].map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}
                 </option>
