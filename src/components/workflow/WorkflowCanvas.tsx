@@ -70,7 +70,7 @@ function mapWorkflowToReactFlow(
     source: e.source_node_key,
     target: e.target_node_key,
     animated: e.edge_key.includes('active') || false,
-    style: { stroke: '#475569', strokeWidth: 2 },
+    style: { stroke: '#5c5c57', strokeWidth: 2 },
   }));
 
   return { initialNodes, initialEdges };
@@ -211,12 +211,12 @@ export function WorkflowCanvas({
       <div className={`${CANVAS_HEIGHT} w-full flex items-center justify-center`}>
         <div className="space-y-4">
           <ErrorState
-            title={error.code ? `Error: ${error.code}` : 'Gagal memuat alur kerja'}
+            title="Gagal memuat alur kerja"
             message={workflowErrorMessage({ code: error.code })}
             onRetry={load}
           />
           {error.requestId && (
-            <p className="text-center text-xs font-mono text-slate-500">
+            <p className="text-center text-xs text-neutral-500">
               Request ID: {error.requestId}
             </p>
           )}
@@ -247,7 +247,7 @@ export function WorkflowCanvas({
                   type="button"
                   onClick={() => void runCreate(newestVersion)}
                   disabled={creating}
-                  className="inline-flex items-center rounded-lg bg-brand-orange px-4 py-2.5 text-sm font-semibold text-slate-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 min-h-[44px]"
+                  className="inline-flex items-center rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-neutral-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 min-h-[44px]"
                 >
                   {creating ? 'Menyusun…' : 'Buat Alur Kerja dari Plan'}
                 </button>
@@ -255,7 +255,7 @@ export function WorkflowCanvas({
                 <button
                   type="button"
                   onClick={onGoToPlan}
-                  className="inline-flex items-center rounded-lg bg-brand-orange px-4 py-2.5 text-sm font-semibold text-slate-950 hover:brightness-110 min-h-[44px]"
+                  className="inline-flex items-center rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-neutral-950 hover:brightness-110 min-h-[44px]"
                 >
                   Ke tab Plan
                 </button>
@@ -263,7 +263,7 @@ export function WorkflowCanvas({
             }
           />
           {creating && (
-            <p className="text-center text-xs text-slate-400">
+            <p className="text-center text-xs text-neutral-400">
               Sedang menyusun alur kerja…
             </p>
           )}
@@ -273,7 +273,7 @@ export function WorkflowCanvas({
                 {workflowErrorMessage({ code: createError.code })}
               </p>
               {createError.requestId && (
-                <p className="mt-1 text-xs font-mono text-slate-500">
+                <p className="mt-1 text-xs text-neutral-500">
                   Request ID: {createError.requestId}
                 </p>
               )}
@@ -287,19 +287,13 @@ export function WorkflowCanvas({
   return (
     <div className={`${CANVAS_HEIGHT} w-full relative bg-canvas-bg`}>
       {/* Top bar */}
-      <div className="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-start justify-between gap-2">
-        <div className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-canvas-surface/90 border border-canvas-border backdrop-blur-md text-xs shadow-lg">
-          <span className="w-2 h-2 rounded-full bg-brand-orange animate-pulse" />
-          <span className="text-slate-200 font-medium">Alur Kerja</span>
-          <span className="text-slate-500">•</span>
-          <span className="text-slate-500">dari plan terbaru</span>
-        </div>
+      <div className="absolute top-3 left-3 right-3 z-10 flex justify-end">
         <div className="relative flex flex-col items-end gap-2">
           <button
             type="button"
             onClick={() => setConfirmOpen(true)}
             disabled={creating || confirmOpen}
-            className="rounded-lg border border-canvas-border bg-canvas-surface/90 px-3 py-1.5 text-xs font-medium text-slate-200 backdrop-blur-md shadow-lg hover:border-brand-orange/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
+            className="rounded-lg border border-canvas-border bg-canvas-surface/90 px-3 py-1.5 text-xs font-medium text-neutral-200 shadow-lg hover:border-accent/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
           >
             {creating ? 'Menyusun…' : 'Buat Ulang dari Plan'}
           </button>
@@ -307,14 +301,14 @@ export function WorkflowCanvas({
             <div
               role="dialog"
               aria-label="Konfirmasi buat ulang alur kerja"
-              className="w-64 rounded-lg border border-canvas-border bg-canvas-surface p-3 text-xs shadow-2xl"
+              className="w-64 rounded-lg border border-canvas-border bg-canvas-surface p-3 text-xs shadow-lg"
             >
-              <p className="text-slate-200">
+              <p className="text-neutral-200">
                 Alur kerja yang ada akan diganti dengan versi dari plan terbaru.
                 Lanjutkan?
               </p>
               {creating && (
-                <p className="mt-2 text-slate-400">
+                <p className="mt-2 text-neutral-400">
                   Sedang menyusun alur kerja…
                 </p>
               )}
@@ -324,7 +318,7 @@ export function WorkflowCanvas({
                     {workflowErrorMessage({ code: createError.code })}
                   </p>
                   {createError.requestId && (
-                    <p className="mt-1 font-mono text-[10px] text-slate-500">
+                    <p className="mt-1 text-[10px] text-neutral-500">
                       Request ID: {createError.requestId}
                     </p>
                   )}
@@ -339,7 +333,7 @@ export function WorkflowCanvas({
                     setCreateError(null);
                   }}
                   disabled={creating}
-                  className="rounded-md border border-canvas-border px-3 py-1.5 font-medium text-slate-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
+                  className="rounded-md border border-canvas-border px-3 py-1.5 font-medium text-neutral-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
                 >
                   Batal
                 </button>
@@ -351,7 +345,7 @@ export function WorkflowCanvas({
                     })(true)
                   }
                   disabled={creating}
-                  className="rounded-md bg-brand-orange px-3 py-1.5 font-semibold text-slate-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
+                  className="rounded-md bg-accent px-3 py-1.5 font-semibold text-neutral-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
                 >
                   {creating ? 'Menyusun…' : 'Ya, ganti'}
                 </button>
@@ -388,30 +382,28 @@ export function WorkflowCanvas({
             color="rgba(255, 255, 255, 0.08)"
           />
           <Controls
-            className="!bg-canvas-card !border !border-canvas-border !rounded-lg !overflow-hidden [&>button]:!bg-canvas-card [&>button]:!border-b [&>button]:!border-canvas-border [&>button]:!text-slate-300 hover:[&>button]:!bg-slate-800"
+            className="!bg-canvas-card !border !border-canvas-border !rounded-lg !overflow-hidden [&>button]:!bg-canvas-card [&>button]:!border-b [&>button]:!border-canvas-border [&>button]:!text-neutral-300 hover:[&>button]:!bg-neutral-800"
           />
           <MiniMap
             zoomable
             pannable
-            nodeColor="#1e293b"
-            maskColor="rgba(8, 12, 20, 0.7)"
+            nodeColor="#3d3d3a"
+            maskColor="rgba(18, 18, 17, 0.7)"
             className={`!bg-canvas-surface !border !border-canvas-border !rounded-lg overflow-hidden !hidden sm:!block ${selectedNode ? 'md:!hidden' : ''}`}
           />
         </ReactFlow>
       </div>
       {selectedNode && (
-        <aside aria-label="Detail node" className="absolute z-20 inset-x-0 bottom-0 max-h-[65%] overflow-y-auto rounded-t-2xl border border-canvas-border bg-canvas-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom)+4rem)] shadow-2xl md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[min(360px,35vw)] md:rounded-none md:border-y-0 md:border-r-0 md:border-l md:pb-5">
+        <aside aria-label="Detail node" className="absolute z-20 inset-x-0 bottom-0 max-h-[65%] overflow-y-auto rounded-t-lg border border-canvas-border bg-canvas-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom)+4rem)] shadow-lg md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[min(360px,35vw)] md:rounded-none md:border-y-0 md:border-r-0 md:border-l md:pb-5">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-wider text-brand-orange">Detail {NODE_TYPE_LABELS[selectedNode.node_type]}</p>
+              <p className="text-xs font-medium text-accent">{NODE_TYPE_LABELS[selectedNode.node_type]}</p>
               <h2 className="mt-2 break-words text-lg font-semibold text-white">{selectedNode.title}</h2>
             </div>
-            <button ref={closeButtonRef} type="button" onClick={() => setSelectedNode(null)} aria-label="Tutup detail" className="shrink-0 rounded-md border border-canvas-border p-2 text-slate-300 hover:border-brand-orange hover:text-brand-orange"><X className="h-4 w-4" /></button>
+            <button ref={closeButtonRef} type="button" onClick={() => setSelectedNode(null)} aria-label="Tutup detail" className="shrink-0 rounded-md border border-canvas-border p-2 text-neutral-300 hover:border-accent hover:text-accent"><X className="h-4 w-4" /></button>
           </div>
-          {selectedNode.description && <section className="mt-6"><h3 className="text-sm font-medium text-slate-200">Deskripsi</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-400">{selectedNode.description}</p></section>}
-          {selectedNode.phase && <section className="mt-5 border-t border-canvas-border pt-4"><h3 className="text-xs font-medium text-slate-500">Fase</h3><p className="mt-1 break-words text-sm text-slate-200">{PHASE_LABELS[selectedNode.phase] ?? selectedNode.phase}</p></section>}
-          <section className="mt-5 border-t border-canvas-border pt-4"><h3 className="text-[10px] font-medium text-slate-500">ID node</h3><p className="mt-1 break-all font-mono text-[10px] text-slate-500">{selectedNode.node_key}</p></section>
-          <button type="button" onClick={() => setSelectedNode(null)} className="mt-6 w-full rounded-lg bg-brand-orange px-4 py-2.5 text-sm font-semibold text-slate-950 hover:brightness-110">Tutup</button>
+          {selectedNode.description && <section className="mt-6"><h3 className="text-sm font-medium text-neutral-200">Deskripsi</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-neutral-400">{selectedNode.description}</p></section>}
+          {selectedNode.phase && <section className="mt-5 border-t border-canvas-border pt-4"><h3 className="text-xs font-medium text-neutral-500">Fase</h3><p className="mt-1 break-words text-sm text-neutral-200">{PHASE_LABELS[selectedNode.phase] ?? selectedNode.phase}</p></section>}
         </aside>
       )}
     </div>

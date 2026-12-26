@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, FolderOpen, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import type { Project, ListProjectsResponse } from '@/lib/types/api';
 import { apiFetch, ApiClientError } from '@/lib/api/client';
 import { ProjectCard } from '@/components/projects/ProjectCard';
@@ -94,20 +94,16 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Proyek</h1>
-          <p className="text-sm text-slate-400 mt-0.5">
-            Kelola rencana proyek berbasis AI milikmu
-          </p>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">Proyek</h1>
         </div>
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setDialogOpen(true)}
             aria-label="Buat proyek baru"
-            className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-brand-orange text-white hover:bg-brand-orange-hover transition-colors min-h-[44px]"
+            className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-accent text-neutral-950 hover:bg-accent-hover transition-colors min-h-[44px]"
           >
-            <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">Proyek baru</span>
+            <span>Proyek baru</span>
           </button>
         </div>
       </div>
@@ -118,12 +114,12 @@ export default function DashboardPage() {
       {state === 'error' && error && (
         <div className="space-y-4">
           <ErrorState
-            title={error.code ? `Error: ${error.code}` : 'Gagal memuat proyek'}
+            title="Gagal memuat proyek"
             message={error.message}
             onRetry={fetchProjects}
           />
           {error.requestId && (
-            <p className="text-center text-xs font-mono text-slate-500">
+            <p className="text-center text-xs text-neutral-500">
               Request ID: {error.requestId}
             </p>
           )}
@@ -132,17 +128,14 @@ export default function DashboardPage() {
 
       {state === 'empty' && (
         <EmptyState
-          icon={FolderOpen}
           title="Belum ada proyek"
-          description="Buat proyek pertamamu untuk mulai menyusun rencana dengan AI."
           action={
             <button
               type="button"
               onClick={() => setDialogOpen(true)}
-              className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-brand-orange text-white hover:bg-brand-orange-hover transition-colors min-h-[44px]"
+              className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-accent text-neutral-950 hover:bg-accent-hover transition-colors min-h-[44px]"
             >
-              <Plus className="w-4 h-4" />
-              <span>Buat proyek pertama</span>
+              <span>Buat proyek</span>
             </button>
           }
         />
@@ -150,17 +143,14 @@ export default function DashboardPage() {
 
       {state === 'ready' && projects.length === 0 && (
         <EmptyState
-          icon={FolderOpen}
           title="Belum ada proyek"
-          description="Buat proyek pertamamu untuk mulai menyusun rencana dengan AI."
           action={
             <button
               type="button"
               onClick={() => setDialogOpen(true)}
-              className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-brand-orange text-white hover:bg-brand-orange-hover transition-colors min-h-[44px]"
+              className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-accent text-neutral-950 hover:bg-accent-hover transition-colors min-h-[44px]"
             >
-              <Plus className="w-4 h-4" />
-              <span>Buat proyek pertama</span>
+              <span>Buat proyek</span>
             </button>
           }
         />
@@ -181,7 +171,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={handleLoadMore}
                 disabled={loadingMore}
-                className="inline-flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white bg-canvas-card border border-canvas-border hover:border-slate-600 disabled:opacity-50 transition-colors min-h-[44px]"
+                className="inline-flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium text-neutral-300 hover:text-white bg-canvas-card border border-canvas-border hover:border-neutral-600 disabled:opacity-50 transition-colors min-h-[44px]"
               >
                 {loadingMore && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>{loadingMore ? 'Memuat…' : 'Muat lagi'}</span>

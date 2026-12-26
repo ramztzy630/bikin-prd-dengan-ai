@@ -3,14 +3,13 @@ import './globals.css';
 import { AppShell } from '@/components/layout/AppShell';
 
 export const metadata: Metadata = {
-  title: 'BIKIN PRD DENGAN AI – Susun PRD dari idemu',
-  description:
-    'Ubah ide aplikasi menjadi rencana produk, alur kerja visual, dan dokumen siap pakai dalam satu ruang kerja.',
-  applicationName: 'BIKIN PRD DENGAN AI',
+  title: 'Bikin PRD',
+  description: 'Susun PRD dari idemu.',
+  applicationName: 'Bikin PRD',
 };
 
 export const viewport: Viewport = {
-  themeColor: '#080c14',
+  themeColor: '#121211',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -23,7 +22,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="id" className="dark">
-      <body className="bg-canvas-bg text-slate-100 antialiased font-sans selection:bg-brand-orange/30 selection:text-white">
+      <body className="bg-canvas-bg text-neutral-100 antialiased font-sans selection:bg-accent/30 selection:text-white">
         <AppShell>{children}</AppShell>
       </body>
     </html>

@@ -121,12 +121,12 @@ export function PlannerChat({ projectId, onNotFound }: PlannerChatProps) {
       <div className="flex-1 flex items-center justify-center min-h-[400px]">
         <div className="space-y-4">
           <ErrorState
-            title={fetchError.code ? `Error: ${fetchError.code}` : 'Terjadi kesalahan'}
+            title="Gagal memuat percakapan"
             message={fetchError.message}
             onRetry={fetchMessages}
           />
           {fetchError.requestId && (
-            <p className="text-center text-xs font-mono text-slate-500">
+            <p className="text-center text-xs text-neutral-500">
               Request ID: {fetchError.requestId}
             </p>
           )}
@@ -136,7 +136,7 @@ export function PlannerChat({ projectId, onNotFound }: PlannerChatProps) {
   }
 
   return (
-    <div className="flex flex-col h-full min-h-[500px]">
+    <div className="flex-1 flex flex-col min-h-[500px]">
       <MessageList messages={messages} pending={pending} />
       <ChatComposer onSend={handleSend} disabled={pending} error={sendError} />
     </div>

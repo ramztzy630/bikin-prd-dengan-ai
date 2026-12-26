@@ -13,24 +13,6 @@ interface CreateProjectDialogProps {
   onCreate?: (project: Project) => void;
 }
 
-const CONTOH_IDE = [
-  {
-    label: 'Aplikasi kasir',
-    name: 'Aplikasi Kasir UMKM',
-    idea: 'Aplikasi kasir untuk warung dan UMKM: kelola produk, transaksi, stok, dan laporan harian.',
-  },
-  {
-    label: 'Pelacak kebiasaan',
-    name: 'Pelacak Kebiasaan',
-    idea: 'Aplikasi pelacak kebiasaan harian dengan pengingat, streak, dan ringkasan mingguan.',
-  },
-  {
-    label: 'Marketplace jasa',
-    name: 'Marketplace Jasa Lokal',
-    idea: 'Marketplace yang menghubungkan penyedia jasa lokal dengan pelanggan, lengkap dengan ulasan dan pembayaran.',
-  },
-];
-
 function terjemahkanPesanValidasi(pesan: string): string {
   if (pesan === 'Project name is required.') return 'Nama proyek wajib diisi.';
   const nama = pesan.match(/^Name must be (\d+) characters or less/);
@@ -131,7 +113,7 @@ export function CreateProjectDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
@@ -139,7 +121,7 @@ export function CreateProjectDialog({
       aria-modal="true"
       aria-labelledby="create-project-title"
     >
-      <div className="w-full max-w-lg rounded-xl bg-canvas-surface border border-canvas-border shadow-2xl">
+      <div className="w-full max-w-lg rounded-lg bg-canvas-surface border border-canvas-border shadow-lg">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-canvas-border">
           <h2 id="create-project-title" className="text-base font-bold text-white">
@@ -148,7 +130,7 @@ export function CreateProjectDialog({
           <button
             type="button"
             onClick={handleClose}
-            className="p-2 rounded-md text-slate-400 hover:text-white hover:bg-canvas-card transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+            className="p-2 rounded-md text-neutral-400 hover:text-white hover:bg-canvas-card transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
             aria-label="Tutup dialog"
           >
             <X className="w-5 h-5" />
@@ -164,39 +146,18 @@ export function CreateProjectDialog({
                 <span>{generalError.message}</span>
               </div>
               {generalError.requestId && (
-                <p className="text-[11px] font-mono text-slate-500 pl-6">
+                <p className="text-[11px] text-neutral-500 pl-6">
                   Request ID: {generalError.requestId}
                 </p>
               )}
             </div>
           )}
 
-          {/* Contoh ide */}
-          <div className="space-y-1.5">
-            <span className="block text-sm font-medium text-slate-300">Contoh ide</span>
-            <div className="flex flex-wrap gap-2">
-              {CONTOH_IDE.map((contoh) => (
-                <button
-                  key={contoh.label}
-                  type="button"
-                  onClick={() => {
-                    setName(contoh.name);
-                    setIdea(contoh.idea);
-                    setErrors({});
-                  }}
-                  className="px-3 py-1.5 rounded-full text-xs font-medium bg-canvas-card border border-canvas-border text-slate-300 hover:text-white hover:border-brand-orange/50 transition-colors min-h-[36px]"
-                >
-                  {contoh.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* Name */}
           <div className="space-y-1.5">
             <label
               htmlFor="project-name"
-              className="block text-sm font-medium text-slate-300"
+              className="block text-sm font-medium text-neutral-300"
             >
               Nama proyek <span className="text-red-400">*</span>
             </label>
@@ -205,9 +166,9 @@ export function CreateProjectDialog({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Contoh: Aplikasi Kasir UMKM"
+              placeholder="Aplikasi Kasir UMKM"
               maxLength={LIMITS.projectNameMax + 10}
-              className="w-full px-3 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-slate-100 placeholder:text-slate-500 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange min-h-[44px]"
+              className="w-full px-3 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-neutral-100 placeholder:text-neutral-500 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-accent min-h-[44px]"
               autoFocus
             />
             <div className="flex justify-between">
@@ -219,9 +180,11 @@ export function CreateProjectDialog({
               ) : (
                 <span />
               )}
-              <span className="text-xs text-slate-500 font-mono">
-                {name.trim().length}/{LIMITS.projectNameMax}
-              </span>
+              {name.trim().length > LIMITS.projectNameMax * 0.8 && (
+                <span className="text-xs text-neutral-500">
+                  {name.trim().length}/{LIMITS.projectNameMax}
+                </span>
+              )}
             </div>
           </div>
 
@@ -229,7 +192,7 @@ export function CreateProjectDialog({
           <div className="space-y-1.5">
             <label
               htmlFor="project-idea"
-              className="block text-sm font-medium text-slate-300"
+              className="block text-sm font-medium text-neutral-300"
             >
               Ide
             </label>
@@ -237,9 +200,9 @@ export function CreateProjectDialog({
               id="project-idea"
               value={idea}
               onChange={(e) => setIdea(e.target.value)}
-              placeholder="Ceritakan idemu dalam beberapa kalimat…"
+              placeholder="Apa yang mau kamu buat?"
               rows={3}
-              className="w-full px-3 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-slate-100 placeholder:text-slate-500 text-base resize-y focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+              className="w-full px-3 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-neutral-100 placeholder:text-neutral-500 text-base resize-y focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             />
             <div className="flex justify-between">
               {errors.idea ? (
@@ -250,9 +213,11 @@ export function CreateProjectDialog({
               ) : (
                 <span />
               )}
-              <span className="text-xs text-slate-500 font-mono">
-                {idea.length}/{LIMITS.ideaMax}
-              </span>
+              {idea.length > LIMITS.ideaMax * 0.8 && (
+                <span className="text-xs text-neutral-500">
+                  {idea.length}/{LIMITS.ideaMax}
+                </span>
+              )}
             </div>
           </div>
 
@@ -260,17 +225,16 @@ export function CreateProjectDialog({
           <div className="space-y-1.5">
             <label
               htmlFor="project-desc"
-              className="block text-sm font-medium text-slate-300"
+              className="block text-sm font-medium text-neutral-300"
             >
-              Deskripsi
+              Deskripsi (opsional)
             </label>
             <textarea
               id="project-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Detail tambahan, preferensi teknologi, atau batasan…"
               rows={2}
-              className="w-full px-3 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-slate-100 placeholder:text-slate-500 text-base resize-y focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+              className="w-full px-3 py-2.5 rounded-lg bg-canvas-card border border-canvas-border text-neutral-100 placeholder:text-neutral-500 text-base resize-y focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             />
             <div className="flex justify-between">
               {errors.description ? (
@@ -281,9 +245,11 @@ export function CreateProjectDialog({
               ) : (
                 <span />
               )}
-              <span className="text-xs text-slate-500 font-mono">
-                {description.length}/{LIMITS.descriptionMax}
-              </span>
+              {description.length > LIMITS.descriptionMax * 0.8 && (
+                <span className="text-xs text-neutral-500">
+                  {description.length}/{LIMITS.descriptionMax}
+                </span>
+              )}
             </div>
           </div>
 
@@ -293,14 +259,14 @@ export function CreateProjectDialog({
               type="button"
               onClick={handleClose}
               disabled={submitting}
-              className="px-4 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white bg-canvas-card border border-canvas-border hover:border-slate-600 transition-colors min-h-[44px]"
+              className="px-4 py-2.5 rounded-lg text-sm font-medium text-neutral-300 hover:text-white bg-canvas-card border border-canvas-border hover:border-neutral-600 transition-colors min-h-[44px]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-brand-orange text-white hover:bg-brand-orange-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-[44px]"
+              className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-accent text-neutral-950 hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-[44px]"
             >
               {submitting ? 'Membuat…' : 'Buat proyek'}
             </button>
