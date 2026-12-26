@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Layers, LogOut } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -29,19 +29,16 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas-bg text-slate-100 canvas-grid-bg">
-      <header className="sticky top-0 z-50 border-b border-canvas-border bg-canvas-bg/90 backdrop-blur">
+    <div className="min-h-dvh flex flex-col bg-canvas-bg text-neutral-100">
+      <header className="sticky top-0 z-50 border-b border-canvas-border bg-canvas-bg">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
+          <div className="flex items-center justify-between h-14">
             <Link
               href="/"
-              className="flex items-center space-x-3 rounded-lg p-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+              className="flex items-center space-x-3 rounded-lg p-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <div className="w-9 h-9 rounded-lg bg-canvas-card border border-canvas-border flex items-center justify-center">
-                <Layers className="w-5 h-5 text-brand-orange" />
-              </div>
               <span className="text-base font-bold tracking-tight text-white">
-                BIKIN PRD DENGAN AI
+                Bikin PRD
               </span>
             </Link>
 
@@ -52,7 +49,7 @@ export function AppShell({ children }: AppShellProps) {
                 disabled={signingOut}
                 aria-label="Keluar"
                 title="Keluar"
-                className="inline-flex items-center justify-center w-11 h-11 rounded-lg text-slate-400 hover:text-white hover:bg-canvas-card border border-transparent hover:border-canvas-border disabled:opacity-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-lg text-neutral-400 hover:text-white hover:bg-canvas-card border border-transparent hover:border-canvas-border disabled:opacity-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <LogOut className="w-5 h-5" />
               </button>

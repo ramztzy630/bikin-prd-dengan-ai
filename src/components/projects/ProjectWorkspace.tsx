@@ -2,17 +2,19 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Sparkles,
   FileText,
   Workflow,
   ClipboardList,
   ArrowLeft,
-  Calendar,
+  Pencil,
 } from 'lucide-react';
 import type { Project, GetProjectResponse } from '@/lib/types/api';
 import { apiFetch, ApiClientError } from '@/lib/api/client';
 import { LoadingState, ErrorState, NotFoundState } from '@/components/ui';
+import { ProjectDialog } from './ProjectDialog';
 import { PlannerChat } from '@/components/chat/PlannerChat';
 import { PlanView } from '@/components/plan/PlanView';
 import { WorkflowCanvas } from '@/components/workflow/WorkflowCanvas';
@@ -53,6 +55,8 @@ export function ProjectWorkspace({
   const [error, setError] = useState<WorkspaceError | null>(null);
   const [project, setProject] = useState<Project | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -122,12 +126,12 @@ export function ProjectWorkspace({
       <div className="flex-1 flex items-center justify-center min-h-[400px]">
         <div className="space-y-4">
           <ErrorState
-            title={error?.code ? `Error: ${error.code}` : 'Gagal memuat proyek'}
+            title="Gagal memuat proyek"
             message={error?.message ?? 'Terjadi kesalahan. Coba lagi.'}
             onRetry={fetchProject}
           />
           {error?.requestId && (
-            <p className="text-center text-xs font-mono text-slate-500">
+            <p className="text-center text-xs text-neutral-500">
               Request ID: {error.requestId}
             </p>
           )}
@@ -136,32 +140,17 @@ export function ProjectWorkspace({
     );
   }
 
-  const formattedUpdatedDate = (() => {
-    try {
-      const d = new Date(project.updated_at);
-      return isNaN(d.getTime())
-        ? project.updated_at
-        : d.toLocaleDateString('id-ID', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-          });
-    } catch {
-      return project.updated_at;
-    }
-  })();
-
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden">
       {/* Project Sub-Header */}
-      <div className="bg-canvas-surface/95 border-b border-canvas-border px-4 sm:px-6 lg:px-8 pt-4 pb-0 shrink-0">
+      <div className="bg-canvas-surface border-b border-canvas-border px-4 sm:px-6 lg:px-8 pt-4 pb-0 shrink-0">
         <div className="max-w-7xl mx-auto space-y-3">
           {/* Top row: back link & title */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center space-x-3 min-w-0">
               <Link
                 href="/dashboard"
-                className="p-2 -ml-2 rounded-lg text-slate-400 hover:text-white hover:bg-canvas-card transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+                className="p-2 -ml-2 rounded-lg text-neutral-400 hover:text-white hover:bg-canvas-card transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 aria-label="Kembali ke proyek"
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -171,47 +160,41 @@ export function ProjectWorkspace({
                   <h1 className="text-base sm:text-lg font-bold text-white truncate">
                     {project.name}
                   </h1>
-                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-brand-orange-muted text-brand-orange border border-brand-orange/30 whitespace-nowrap">
-                    {project.status}
-                  </span>
                 </div>
                 {project.idea && (
-                  <p className="text-xs text-slate-400 truncate max-w-xl">
+                  <p className="text-xs text-neutral-400 truncate max-w-xl">
                     {project.idea}
                   </p>
                 )}
               </div>
             </div>
-
-            <div className="flex items-center space-x-2 self-start sm:self-auto text-xs font-mono text-slate-500">
-              <Calendar className="w-3.5 h-3.5" />
-              <span>{formattedUpdatedDate}</span>
-            </div>
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              aria-label="Ubah proyek"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-neutral-400 hover:text-white hover:bg-canvas-card transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Pencil className="w-4 h-4" />
+            </button>
           </div>
 
           {/* Tab Navigation — desktop only */}
           <div className="hidden md:flex space-x-2 border-t border-canvas-border/60 pt-1 -mb-px" role="tablist" aria-label="Bagian proyek">
             {TABS.map((tab) => {
-              const Icon = tab.icon;
               const isActive = activeTab === tab.key;
               return (
                 <button
                   key={tab.key}
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
-                  className={`flex items-center space-x-2 px-4 py-3 border-b-2 text-sm font-medium transition-colors whitespace-nowrap min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange ${
+                  className={`flex items-center space-x-2 px-4 py-3 border-b-2 text-sm font-medium transition-colors whitespace-nowrap min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                     isActive
-                      ? 'border-brand-orange text-white font-semibold'
-                      : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600'
+                      ? 'border-accent text-white font-semibold'
+                      : 'border-transparent text-neutral-400 hover:text-neutral-200 hover:border-neutral-600'
                   }`}
                   aria-selected={isActive}
                   role="tab"
                 >
-                  <Icon
-                    className={`w-4 h-4 ${
-                      isActive ? 'text-brand-orange' : 'text-slate-500'
-                    }`}
-                  />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -252,7 +235,7 @@ export function ProjectWorkspace({
 
       {/* Navigasi bawah — mobile */}
       <nav
-        className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-canvas-border bg-canvas-bg/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-canvas-border bg-canvas-bg pb-[env(safe-area-inset-bottom)]"
         aria-label="Navigasi proyek"
       >
         <div className="grid grid-cols-4" role="tablist" aria-label="Bagian proyek">
@@ -264,8 +247,8 @@ export function ProjectWorkspace({
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium transition-colors min-h-[56px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange ${
-                  isActive ? 'text-brand-orange' : 'text-slate-400 hover:text-slate-200'
+                className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium transition-colors min-h-[56px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  isActive ? 'text-accent' : 'text-neutral-400 hover:text-neutral-200'
                 }`}
                 aria-selected={isActive}
                 role="tab"
@@ -277,6 +260,15 @@ export function ProjectWorkspace({
           })}
         </div>
       </nav>
+
+      {editing && (
+        <ProjectDialog
+          project={project}
+          onClose={() => setEditing(false)}
+          onSaved={setProject}
+          onDeleted={() => router.replace('/dashboard')}
+        />
+      )}
     </div>
   );
 }

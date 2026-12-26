@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ReactFlow,
   Background,
@@ -10,70 +10,83 @@ import {
   useEdgesState,
   type Edge,
   type Node,
+  type NodeChange,
+  type ReactFlowInstance,
   BackgroundVariant,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
-import { WorkflowNodeComponent } from './WorkflowNodeComponent';
+import { PhaseNamesContext, phaseNames } from './phase-names';
+import { WorkflowNodeComponent, type WorkflowNodeData } from './WorkflowNodeComponent';
+import { NodePanel } from './NodePanel';
 import { LoadingState, ErrorState, EmptyState } from '@/components/ui';
 import { ApiClientError } from '@/lib/api/client';
 import {
-  getWorkflow,
-  createWorkflowFromPlan,
-  workflowErrorMessage,
+  canConnect,
   createOverwriteConfirmation,
+  createWorkflowFromPlan,
+  getWorkflow,
+  saveWorkflow,
+  toSaveWorkflowRequest,
+  workflowErrorMessage,
 } from '@/lib/api/workflow';
 import { listPlans } from '@/lib/api/plans';
-import { PHASE_LABELS } from '@/lib/phases';
+import { createAutosaver, type SaveStatus } from '@/lib/autosave';
 import type {
   GetWorkflowResponse,
-  WorkflowNode,
-  WorkflowEdge,
   PlanSummary,
+  SaveWorkflowRequest,
 } from '@/lib/types/api';
-import { X } from 'lucide-react';
+
+type FlowNode = Node<WorkflowNodeData>;
+type FlowEdge = Edge<Record<string, unknown>>;
 
 const nodeTypes = {
   custom: WorkflowNodeComponent,
 };
 
-const NODE_TYPE_LABELS: Record<WorkflowNode['node_type'], string> = {
-  milestone: 'Tonggak',
-  task: 'Tugas',
-  decision: 'Keputusan',
-  idea: 'Ide',
-  document: 'Dokumen',
+const MAX_NODES = 500;
+const MAX_EDGES = 1500;
+const EDGE_STYLE = { stroke: '#5c5c57', strokeWidth: 2 };
+
+const SAVE_STATUS_LABELS: Record<SaveStatus, string> = {
+  idle: '',
+  saving: 'Menyimpan…',
+  saved: 'Tersimpan',
+  error: 'Gagal menyimpan.',
 };
 
-const CANVAS_HEIGHT =
-  'h-[calc(100dvh-17rem)] min-h-[420px] md:h-[calc(100dvh-14rem)]';
+// Saves still running after the canvas unmounts (tab switch). The next mount
+// waits for them so it never loads a graph older than the last edit.
+const leavingSaves = new Map<string, Promise<void>>();
 
-function mapWorkflowToReactFlow(
-  rawNodes: WorkflowNode[],
-  rawEdges: WorkflowEdge[]
-): { initialNodes: Node[]; initialEdges: Edge[] } {
-  const initialNodes: Node[] = rawNodes.map((n) => ({
-    id: n.node_key,
-    type: 'custom',
-    position: { x: n.position.x, y: n.position.y },
-    data: {
-      title: n.title,
-      description: n.description,
-      phase: n.phase,
-      node_type: n.node_type,
-      node_key: n.node_key,
-    },
-  }));
+const CANVAS_HEIGHT = 'flex-1 min-h-[420px]';
 
-  const initialEdges: Edge[] = rawEdges.map((e) => ({
-    id: e.edge_key,
-    source: e.source_node_key,
-    target: e.target_node_key,
-    animated: e.edge_key.includes('active') || false,
-    style: { stroke: '#475569', strokeWidth: 2 },
-  }));
-
-  return { initialNodes, initialEdges };
+function toFlow(data: GetWorkflowResponse): {
+  nodes: FlowNode[];
+  edges: FlowEdge[];
+} {
+  return {
+    nodes: data.nodes.map((n) => ({
+      id: n.node_key,
+      type: 'custom',
+      position: { x: n.position.x, y: n.position.y },
+      data: {
+        title: n.title,
+        description: n.description,
+        phase: n.phase,
+        node_type: n.node_type,
+        extra: n.data ?? {},
+      },
+    })),
+    edges: data.edges.map((e) => ({
+      id: e.edge_key,
+      source: e.source_node_key,
+      target: e.target_node_key,
+      data: e.data ?? {},
+      style: EDGE_STYLE,
+    })),
+  };
 }
 
 interface CanvasError {
@@ -92,34 +105,66 @@ export function WorkflowCanvas({
   onGoToPlan,
   onNotFound,
 }: WorkflowCanvasProps) {
-  const [graph, setGraph] = useState<{
-    nodes: WorkflowNode[];
-    edges: WorkflowEdge[];
-  } | null>(null);
   const [plans, setPlans] = useState<PlanSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<CanvasError | null>(null);
-  const [selectedNode, setSelectedNode] = useState<WorkflowNode | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<CanvasError | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const flowRef = useRef<ReactFlowInstance<FlowNode, FlowEdge> | null>(null);
+  const dirtyRef = useRef(false);
   const notFoundRef = useRef(onNotFound);
   notFoundRef.current = onNotFound;
 
-  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<FlowEdge>([]);
+
+  const saver = useMemo(
+    () =>
+      createAutosaver<SaveWorkflowRequest>({
+        save: (snapshot) => saveWorkflow(projectId, snapshot),
+        onStatus: (status, err) => {
+          setSaveStatus(status);
+          if (err instanceof ApiClientError && err.code === 'NOT_FOUND') {
+            notFoundRef.current();
+          }
+        },
+      }),
+    [projectId]
+  );
+
+  // Every edit sets dirtyRef before changing state; loading a graph does not.
+  useEffect(() => {
+    if (!dirtyRef.current) return;
+    dirtyRef.current = false;
+    saver.schedule(toSaveWorkflowRequest(nodes, edges));
+  }, [nodes, edges, saver]);
+
+  useEffect(() => {
+    function warnUnsaved(event: BeforeUnloadEvent) {
+      if (saver.isDirty()) event.preventDefault();
+    }
+    window.addEventListener('beforeunload', warnUnsaved);
+    return () => {
+      window.removeEventListener('beforeunload', warnUnsaved);
+      if (!saver.isDirty()) return;
+      const leaving = saver.flush().finally(() => {
+        if (leavingSaves.get(projectId) === leaving) leavingSaves.delete(projectId);
+      });
+      leavingSaves.set(projectId, leaving);
+    };
+  }, [saver, projectId]);
 
   const applyGraph = useCallback(
     (data: GetWorkflowResponse) => {
-      const { initialNodes, initialEdges } = mapWorkflowToReactFlow(
-        data.nodes,
-        data.edges
-      );
-      setNodes(initialNodes);
-      setEdges(initialEdges);
-      setGraph({ nodes: data.nodes, edges: data.edges });
-      setSelectedNode(null);
+      const flow = toFlow(data);
+      setNodes(flow.nodes);
+      setEdges(flow.edges);
+      setSelectedId(null);
+      setSaveStatus('idle');
     },
     [setNodes, setEdges]
   );
@@ -128,12 +173,13 @@ export function WorkflowCanvas({
     setLoading(true);
     setError(null);
     try {
-      const data = await getWorkflow(projectId);
+      await leavingSaves.get(projectId);
+      const [data, list] = await Promise.all([
+        getWorkflow(projectId),
+        listPlans(projectId),
+      ]);
       applyGraph(data);
-      if (data.nodes.length === 0) {
-        const list = await listPlans(projectId);
-        setPlans(list.plans);
-      }
+      setPlans(list.plans);
     } catch (err) {
       if (err instanceof ApiClientError) {
         if (err.status === 404 || err.code === 'NOT_FOUND') {
@@ -154,16 +200,92 @@ export function WorkflowCanvas({
     void load();
   }, [load]);
 
-  useEffect(() => {
-    if (!selectedNode) return;
+  function handleNodesChange(changes: NodeChange<FlowNode>[]) {
+    // Dragging emits many positions; only the final one is worth saving.
+    if (changes.some((c) => c.type === 'position' && c.dragging === false)) {
+      dirtyRef.current = true;
+    }
+    onNodesChange(changes);
+  }
 
-    closeButtonRef.current?.focus();
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelectedNode(null);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedNode]);
+  function updateNode(id: string, patch: Partial<WorkflowNodeData>) {
+    dirtyRef.current = true;
+    setNodes((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, data: { ...n.data, ...patch } } : n))
+    );
+  }
+
+  function deleteNode(id: string) {
+    dirtyRef.current = true;
+    setNodes((prev) => prev.filter((n) => n.id !== id));
+    setEdges((prev) => prev.filter((e) => e.source !== id && e.target !== id));
+    setSelectedId(null);
+  }
+
+  function connect(source: string, target: string) {
+    if (edges.length >= MAX_EDGES || !canConnect(edges, source, target)) return;
+    dirtyRef.current = true;
+    setEdges((prev) => [
+      ...prev,
+      {
+        id: `edge-${crypto.randomUUID()}`,
+        source,
+        target,
+        data: {},
+        style: EDGE_STYLE,
+      },
+    ]);
+  }
+
+  function disconnect(edgeId: string) {
+    dirtyRef.current = true;
+    setEdges((prev) => prev.filter((e) => e.id !== edgeId));
+  }
+
+  function addNode() {
+    if (nodes.length >= MAX_NODES) return;
+    const rect = canvasRef.current?.getBoundingClientRect();
+    const position =
+      rect && flowRef.current
+        ? flowRef.current.screenToFlowPosition({
+            x: rect.left + rect.width / 2 - 110,
+            y: rect.top + rect.height / 4,
+          })
+        : { x: 0, y: 0 };
+    // Step aside when a node already sits here, so new ones never stack.
+    while (
+      nodes.some(
+        (n) =>
+          Math.abs(n.position.x - position.x) < 24 &&
+          Math.abs(n.position.y - position.y) < 24
+      )
+    ) {
+      position.x += 32;
+      position.y += 32;
+    }
+    const id = `node-${crypto.randomUUID()}`;
+    dirtyRef.current = true;
+    setNodes((prev) => [
+      ...prev.map((n) => (n.selected ? { ...n, selected: false } : n)),
+      {
+        id,
+        type: 'custom',
+        position,
+        selected: true,
+        data: { title: '', description: null, phase: null, node_type: 'task', extra: {} },
+      },
+    ]);
+    setSelectedId(id);
+  }
+
+  function retrySave() {
+    saver.schedule(toSaveWorkflowRequest(nodes, edges));
+    void saver.flush();
+  }
+
+  const phases = useMemo(() => phaseNames(nodes), [nodes]);
+  const closePanel = useCallback(() => setSelectedId(null), []);
+  const selectedNode = nodes.find((n) => n.id === selectedId) ?? null;
 
   const newestVersion = plans.reduce(
     (max, plan) => (plan.version > max ? plan.version : max),
@@ -174,12 +296,15 @@ export function WorkflowCanvas({
     async (version: number) => {
       setCreating(true);
       setCreateError(null);
+      setSelectedId(null);
       try {
+        // Settle local edits first so a late save cannot undo the new graph.
+        await saver.flush();
+        await saver.cancel();
         await createWorkflowFromPlan(projectId, version);
         const data = await getWorkflow(projectId);
         applyGraph(data);
         setConfirmOpen(false);
-        setPlans([]);
       } catch (err) {
         if (err instanceof ApiClientError) {
           if (err.status === 404 || err.code === 'NOT_FOUND') {
@@ -195,7 +320,7 @@ export function WorkflowCanvas({
         setCreating(false);
       }
     },
-    [projectId, applyGraph]
+    [projectId, applyGraph, saver]
   );
 
   if (loading) {
@@ -211,12 +336,12 @@ export function WorkflowCanvas({
       <div className={`${CANVAS_HEIGHT} w-full flex items-center justify-center`}>
         <div className="space-y-4">
           <ErrorState
-            title={error.code ? `Error: ${error.code}` : 'Gagal memuat alur kerja'}
+            title="Gagal memuat alur kerja"
             message={workflowErrorMessage({ code: error.code })}
             onRetry={load}
           />
           {error.requestId && (
-            <p className="text-center text-xs font-mono text-slate-500">
+            <p className="text-center text-xs text-neutral-500">
               Request ID: {error.requestId}
             </p>
           )}
@@ -225,11 +350,7 @@ export function WorkflowCanvas({
     );
   }
 
-  if (!graph) {
-    return <div className={CANVAS_HEIGHT} />;
-  }
-
-  if (graph.nodes.length === 0) {
+  if (nodes.length === 0) {
     const hasPlans = plans.length > 0;
     return (
       <div className={`${CANVAS_HEIGHT} w-full flex items-center justify-center`}>
@@ -242,12 +363,13 @@ export function WorkflowCanvas({
                 : 'Buat plan dulu di tab Plan, lalu buat alur kerja darinya.'
             }
             action={
-              hasPlans ? (
+              <div className="flex flex-wrap justify-center gap-3">
+              {hasPlans ? (
                 <button
                   type="button"
                   onClick={() => void runCreate(newestVersion)}
                   disabled={creating}
-                  className="inline-flex items-center rounded-lg bg-brand-orange px-4 py-2.5 text-sm font-semibold text-slate-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 min-h-[44px]"
+                  className="inline-flex items-center rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-neutral-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 min-h-[44px]"
                 >
                   {creating ? 'Menyusun…' : 'Buat Alur Kerja dari Plan'}
                 </button>
@@ -255,15 +377,24 @@ export function WorkflowCanvas({
                 <button
                   type="button"
                   onClick={onGoToPlan}
-                  className="inline-flex items-center rounded-lg bg-brand-orange px-4 py-2.5 text-sm font-semibold text-slate-950 hover:brightness-110 min-h-[44px]"
+                  className="inline-flex items-center rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-neutral-950 hover:brightness-110 min-h-[44px]"
                 >
                   Ke tab Plan
                 </button>
-              )
+              )}
+                <button
+                  type="button"
+                  onClick={addNode}
+                  disabled={creating}
+                  className="inline-flex items-center rounded-lg border border-canvas-border bg-canvas-card px-4 py-2.5 text-sm font-medium text-neutral-200 hover:border-neutral-600 disabled:opacity-60 min-h-[44px]"
+                >
+                  Mulai dari kosong
+                </button>
+              </div>
             }
           />
           {creating && (
-            <p className="text-center text-xs text-slate-400">
+            <p className="text-center text-xs text-neutral-400">
               Sedang menyusun alur kerja…
             </p>
           )}
@@ -273,7 +404,7 @@ export function WorkflowCanvas({
                 {workflowErrorMessage({ code: createError.code })}
               </p>
               {createError.requestId && (
-                <p className="mt-1 text-xs font-mono text-slate-500">
+                <p className="mt-1 text-xs text-neutral-500">
                   Request ID: {createError.requestId}
                 </p>
               )}
@@ -287,19 +418,36 @@ export function WorkflowCanvas({
   return (
     <div className={`${CANVAS_HEIGHT} w-full relative bg-canvas-bg`}>
       {/* Top bar */}
-      <div className="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-start justify-between gap-2">
-        <div className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-canvas-surface/90 border border-canvas-border backdrop-blur-md text-xs shadow-lg">
-          <span className="w-2 h-2 rounded-full bg-brand-orange animate-pulse" />
-          <span className="text-slate-200 font-medium">Alur Kerja</span>
-          <span className="text-slate-500">•</span>
-          <span className="text-slate-500">dari plan terbaru</span>
+      <div className="absolute top-3 left-3 right-3 z-10 flex items-start justify-between gap-2 pointer-events-none [&>*]:pointer-events-auto">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <button
+            type="button"
+            onClick={addNode}
+            disabled={creating || nodes.length >= MAX_NODES}
+            className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-neutral-950 hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60 min-h-[44px]"
+          >
+            Tambah node
+          </button>
+          <span role="status" className="text-xs text-neutral-400">
+            {SAVE_STATUS_LABELS[saveStatus]}
+          </span>
+          {saveStatus === 'error' && (
+            <button
+              type="button"
+              onClick={retrySave}
+              className="text-xs font-medium text-neutral-200 underline min-h-[44px]"
+            >
+              Coba lagi
+            </button>
+          )}
         </div>
+        {newestVersion > 0 && (
         <div className="relative flex flex-col items-end gap-2">
           <button
             type="button"
             onClick={() => setConfirmOpen(true)}
             disabled={creating || confirmOpen}
-            className="rounded-lg border border-canvas-border bg-canvas-surface/90 px-3 py-1.5 text-xs font-medium text-slate-200 backdrop-blur-md shadow-lg hover:border-brand-orange/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
+            className="rounded-lg border border-canvas-border bg-canvas-surface/90 px-3 py-1.5 text-xs font-medium text-neutral-200 shadow-lg hover:border-accent/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 min-h-[44px]"
           >
             {creating ? 'Menyusun…' : 'Buat Ulang dari Plan'}
           </button>
@@ -307,14 +455,14 @@ export function WorkflowCanvas({
             <div
               role="dialog"
               aria-label="Konfirmasi buat ulang alur kerja"
-              className="w-64 rounded-lg border border-canvas-border bg-canvas-surface p-3 text-xs shadow-2xl"
+              className="w-64 rounded-lg border border-canvas-border bg-canvas-surface p-3 text-xs shadow-lg"
             >
-              <p className="text-slate-200">
-                Alur kerja yang ada akan diganti dengan versi dari plan terbaru.
-                Lanjutkan?
+              <p className="text-neutral-200">
+                Alur kerja ini, termasuk semua editanmu, akan diganti dengan
+                versi dari plan terbaru.
               </p>
               {creating && (
-                <p className="mt-2 text-slate-400">
+                <p className="mt-2 text-neutral-400">
                   Sedang menyusun alur kerja…
                 </p>
               )}
@@ -324,7 +472,7 @@ export function WorkflowCanvas({
                     {workflowErrorMessage({ code: createError.code })}
                   </p>
                   {createError.requestId && (
-                    <p className="mt-1 font-mono text-[10px] text-slate-500">
+                    <p className="mt-1 text-[10px] text-neutral-500">
                       Request ID: {createError.requestId}
                     </p>
                   )}
@@ -339,7 +487,7 @@ export function WorkflowCanvas({
                     setCreateError(null);
                   }}
                   disabled={creating}
-                  className="rounded-md border border-canvas-border px-3 py-1.5 font-medium text-slate-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
+                  className="rounded-md border border-canvas-border px-3 py-1.5 font-medium text-neutral-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
                 >
                   Batal
                 </button>
@@ -351,7 +499,7 @@ export function WorkflowCanvas({
                     })(true)
                   }
                   disabled={creating}
-                  className="rounded-md bg-brand-orange px-3 py-1.5 font-semibold text-slate-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
+                  className="rounded-md bg-accent px-3 py-1.5 font-semibold text-neutral-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
                 >
                   {creating ? 'Menyusun…' : 'Ya, ganti'}
                 </button>
@@ -359,23 +507,36 @@ export function WorkflowCanvas({
             </div>
           )}
         </div>
+        )}
       </div>
 
       {/* Canvas */}
-      <div className="absolute inset-0 w-full">
+      <div ref={canvasRef} className="absolute inset-0 w-full">
+        <PhaseNamesContext.Provider value={phases}>
         <ReactFlow
           nodes={nodes}
           edges={edges}
-          onNodesChange={onNodesChange}
+          onNodesChange={handleNodesChange}
           onEdgesChange={onEdgesChange}
-          onNodeClick={(_, node) =>
-            setSelectedNode(
-              graph.nodes.find((item) => item.node_key === node.id) ?? null
-            )
+          onInit={(instance) => {
+            flowRef.current = instance;
+          }}
+          onNodeClick={(_, node) => setSelectedId(node.id)}
+          onPaneClick={closePanel}
+          onConnect={({ source, target }) => connect(source, target)}
+          isValidConnection={({ source, target }) =>
+            canConnect(edges, source, target)
           }
+          connectionRadius={40}
+          nodesDraggable={!creating}
+          nodesConnectable={!creating}
+          deleteKeyCode={null}
           nodeTypes={nodeTypes}
           fitView
-          fitViewOptions={{ padding: 0.2 }}
+          fitViewOptions={{
+            padding: { top: '72px', right: 0.1, bottom: 0.1, left: 0.1 },
+            maxZoom: 1,
+          }}
           minZoom={0.2}
           maxZoom={2}
           className="bg-canvas-bg"
@@ -388,31 +549,31 @@ export function WorkflowCanvas({
             color="rgba(255, 255, 255, 0.08)"
           />
           <Controls
-            className="!bg-canvas-card !border !border-canvas-border !rounded-lg !overflow-hidden [&>button]:!bg-canvas-card [&>button]:!border-b [&>button]:!border-canvas-border [&>button]:!text-slate-300 hover:[&>button]:!bg-slate-800"
+            className="!bg-canvas-card !border !border-canvas-border !rounded-lg !overflow-hidden [&>button]:!bg-canvas-card [&>button]:!border-b [&>button]:!border-canvas-border [&>button]:!text-neutral-300 hover:[&>button]:!bg-neutral-800"
           />
           <MiniMap
             zoomable
             pannable
-            nodeColor="#1e293b"
-            maskColor="rgba(8, 12, 20, 0.7)"
+            nodeColor="#3d3d3a"
+            maskColor="rgba(18, 18, 17, 0.7)"
             className={`!bg-canvas-surface !border !border-canvas-border !rounded-lg overflow-hidden !hidden sm:!block ${selectedNode ? 'md:!hidden' : ''}`}
           />
         </ReactFlow>
+        </PhaseNamesContext.Provider>
       </div>
       {selectedNode && (
-        <aside aria-label="Detail node" className="absolute z-20 inset-x-0 bottom-0 max-h-[65%] overflow-y-auto rounded-t-2xl border border-canvas-border bg-canvas-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom)+4rem)] shadow-2xl md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[min(360px,35vw)] md:rounded-none md:border-y-0 md:border-r-0 md:border-l md:pb-5">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-wider text-brand-orange">Detail {NODE_TYPE_LABELS[selectedNode.node_type]}</p>
-              <h2 className="mt-2 break-words text-lg font-semibold text-white">{selectedNode.title}</h2>
-            </div>
-            <button ref={closeButtonRef} type="button" onClick={() => setSelectedNode(null)} aria-label="Tutup detail" className="shrink-0 rounded-md border border-canvas-border p-2 text-slate-300 hover:border-brand-orange hover:text-brand-orange"><X className="h-4 w-4" /></button>
-          </div>
-          {selectedNode.description && <section className="mt-6"><h3 className="text-sm font-medium text-slate-200">Deskripsi</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-400">{selectedNode.description}</p></section>}
-          {selectedNode.phase && <section className="mt-5 border-t border-canvas-border pt-4"><h3 className="text-xs font-medium text-slate-500">Fase</h3><p className="mt-1 break-words text-sm text-slate-200">{PHASE_LABELS[selectedNode.phase] ?? selectedNode.phase}</p></section>}
-          <section className="mt-5 border-t border-canvas-border pt-4"><h3 className="text-[10px] font-medium text-slate-500">ID node</h3><p className="mt-1 break-all font-mono text-[10px] text-slate-500">{selectedNode.node_key}</p></section>
-          <button type="button" onClick={() => setSelectedNode(null)} className="mt-6 w-full rounded-lg bg-brand-orange px-4 py-2.5 text-sm font-semibold text-slate-950 hover:brightness-110">Tutup</button>
-        </aside>
+        <NodePanel
+          key={selectedNode.id}
+          node={selectedNode}
+          nodes={nodes}
+          edges={edges}
+          phases={phases}
+          onChange={(patch) => updateNode(selectedNode.id, patch)}
+          onConnect={(target) => connect(selectedNode.id, target)}
+          onDisconnect={disconnect}
+          onDelete={() => deleteNode(selectedNode.id)}
+          onClose={closePanel}
+        />
       )}
     </div>
   );

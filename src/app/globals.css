@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  --background: #080c14;
+  --background: #121211;
   --foreground: #f8fafc;
   --canvas-grid: rgba(255, 255, 255, 0.05);
 }
@@ -23,20 +23,17 @@ body {
   padding: 0;
   background-color: var(--background);
   color: var(--foreground);
-  min-height: 100vh;
+  min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Subtle dotted grid pattern inspired by dark workflow canvas */
-.canvas-grid-bg {
-  background-color: #080c14;
-  background-image: radial-gradient(var(--canvas-grid) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
 /* Focus indicator for accessible navigation */
 :focus-visible {
-  outline: 2px solid #f97316;
+  outline: 2px solid #e9e6df;
   outline-offset: 2px;
+}
+
+.react-flow .react-flow__attribution {
+  background: transparent;
 }

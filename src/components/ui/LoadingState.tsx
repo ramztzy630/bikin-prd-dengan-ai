@@ -10,8 +10,8 @@ interface LoadingStateProps {
 export function LoadingState({ message = 'Memuat…' }: LoadingStateProps) {
   return (
     <div className="flex flex-col items-center justify-center py-20 px-4" role="status">
-      <Loader2 className="w-8 h-8 text-brand-orange animate-spin" />
-      <p className="mt-4 text-sm text-slate-400">{message}</p>
+      <Loader2 className="w-8 h-8 text-accent animate-spin" />
+      <p className="mt-4 text-sm text-neutral-400">{message}</p>
     </div>
   );
 }
