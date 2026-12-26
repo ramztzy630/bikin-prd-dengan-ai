@@ -1,6 +1,8 @@
 # Deploy ke Vercel + Supabase
 
-Pengganti VPS: aplikasi di Vercel, database dan login di Supabase. Semua langkah bisa dilakukan dari browser HP.
+Aplikasi di Vercel, database dan login di Supabase. Semua langkah bisa dilakukan dari browser HP.
+
+Per 26 Desember 2026, project Vercel (`bikin-prd-dengan-ai`, deploy otomatis dari `main`) dan project Supabase dengan nama yang sama sudah ada. Langkah di bawah hanya perlu untuk membangun ulang dari nol.
 
 ## 1. Supabase
 
