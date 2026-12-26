@@ -2,16 +2,19 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Sparkles,
   FileText,
   Workflow,
   ClipboardList,
   ArrowLeft,
+  Pencil,
 } from 'lucide-react';
 import type { Project, GetProjectResponse } from '@/lib/types/api';
 import { apiFetch, ApiClientError } from '@/lib/api/client';
 import { LoadingState, ErrorState, NotFoundState } from '@/components/ui';
+import { ProjectDialog } from './ProjectDialog';
 import { PlannerChat } from '@/components/chat/PlannerChat';
 import { PlanView } from '@/components/plan/PlanView';
 import { WorkflowCanvas } from '@/components/workflow/WorkflowCanvas';
@@ -52,6 +55,8 @@ export function ProjectWorkspace({
   const [error, setError] = useState<WorkspaceError | null>(null);
   const [project, setProject] = useState<Project | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -141,7 +146,7 @@ export function ProjectWorkspace({
       <div className="bg-canvas-surface/95 border-b border-canvas-border px-4 sm:px-6 lg:px-8 pt-4 pb-0 shrink-0">
         <div className="max-w-7xl mx-auto space-y-3">
           {/* Top row: back link & title */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center space-x-3 min-w-0">
               <Link
                 href="/dashboard"
@@ -163,7 +168,14 @@ export function ProjectWorkspace({
                 )}
               </div>
             </div>
-
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              aria-label="Ubah proyek"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-neutral-400 hover:text-white hover:bg-canvas-card transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Pencil className="w-4 h-4" />
+            </button>
           </div>
 
           {/* Tab Navigation — desktop only */}
@@ -248,6 +260,15 @@ export function ProjectWorkspace({
           })}
         </div>
       </nav>
+
+      {editing && (
+        <ProjectDialog
+          project={project}
+          onClose={() => setEditing(false)}
+          onSaved={setProject}
+          onDeleted={() => router.replace('/dashboard')}
+        />
+      )}
     </div>
   );
 }

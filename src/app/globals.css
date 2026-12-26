@@ -33,3 +33,7 @@ body {
   outline: 2px solid #e9e6df;
   outline-offset: 2px;
 }
+
+.react-flow .react-flow__attribution {
+  background: transparent;
+}

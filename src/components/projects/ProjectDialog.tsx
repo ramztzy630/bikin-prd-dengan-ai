@@ -1,16 +1,18 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { X, AlertTriangle } from 'lucide-react';
 import { LIMITS, validateProjectInput } from '@/lib/validation/projectInput';
-import type { Project, CreateProjectResponse } from '@/lib/types/api';
-import { apiFetch, ApiClientError } from '@/lib/api/client';
+import type { Project } from '@/lib/types/api';
+import { ApiClientError } from '@/lib/api/client';
+import { createProject, deleteProject, updateProject } from '@/lib/api/projects';
 
-interface CreateProjectDialogProps {
-  open: boolean;
+interface ProjectDialogProps {
+  /** Edit this project. Omit to create a new one. */
+  project?: Project;
   onClose: () => void;
-  onCreated?: (project: Project) => void;
-  onCreate?: (project: Project) => void;
+  onSaved: (project: Project) => void;
+  onDeleted?: (projectId: string) => void;
 }
 
 function terjemahkanPesanValidasi(pesan: string): string {
@@ -24,15 +26,18 @@ function terjemahkanPesanValidasi(pesan: string): string {
   return pesan;
 }
 
-export function CreateProjectDialog({
-  open,
+/** Mount only while open; form state starts from `project`. */
+export function ProjectDialog({
+  project,
   onClose,
-  onCreated,
-  onCreate,
-}: CreateProjectDialogProps) {
-  const [name, setName] = useState('');
-  const [idea, setIdea] = useState('');
-  const [description, setDescription] = useState('');
+  onSaved,
+  onDeleted,
+}: ProjectDialogProps) {
+  const [name, setName] = useState(project?.name ?? '');
+  const [idea, setIdea] = useState(project?.idea ?? '');
+  const [description, setDescription] = useState(project?.description ?? '');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<{
     message: string;
@@ -59,22 +64,15 @@ export function CreateProjectDialog({
 
     setSubmitting(true);
     try {
-      const response = await apiFetch<CreateProjectResponse>('/api/projects', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: name.trim(),
-          idea: idea.trim() || null,
-          description: description.trim() || null,
-        }),
-      });
-
-      setName('');
-      setIdea('');
-      setDescription('');
-      setErrors({});
-      setGeneralError(null);
-      if (onCreated) onCreated(response.project);
-      if (onCreate) onCreate(response.project);
+      const input = {
+        name: name.trim(),
+        idea: idea.trim() || null,
+        description: description.trim() || null,
+      };
+      const saved = project
+        ? await updateProject(project.id, input)
+        : await createProject(input);
+      onSaved(saved);
       onClose();
     } catch (err) {
       if (
@@ -88,14 +86,10 @@ export function CreateProjectDialog({
           fieldErrors[field] = detail.message;
         }
         setErrors(fieldErrors);
-      } else if (err instanceof ApiClientError) {
-        setGeneralError({
-          message: err.message,
-          requestId: err.requestId,
-        });
       } else {
         setGeneralError({
-          message: 'Gagal membuat proyek. Coba lagi.',
+          message: 'Gagal menyimpan proyek. Coba lagi.',
+          requestId: err instanceof ApiClientError ? err.requestId : undefined,
         });
       }
     } finally {
@@ -103,29 +97,56 @@ export function CreateProjectDialog({
     }
   }
 
-  function handleClose() {
-    setErrors({});
+  async function handleDelete() {
+    if (!project) return;
+    setDeleting(true);
     setGeneralError(null);
+    try {
+      await deleteProject(project.id);
+    } catch (err) {
+      // Already gone (for example deleted in another tab): same outcome.
+      if (!(err instanceof ApiClientError && err.code === 'NOT_FOUND')) {
+        setGeneralError({
+          message: 'Gagal menghapus proyek. Coba lagi.',
+          requestId: err instanceof ApiClientError ? err.requestId : undefined,
+        });
+        setDeleting(false);
+        return;
+      }
+    }
+    onDeleted?.(project.id);
     onClose();
   }
 
-  if (!open) return null;
+  const busy = submitting || deleting;
+
+  function handleClose() {
+    if (!busy) onClose();
+  }
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !busy) onClose();
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [busy, onClose]);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 !mt-0 flex items-center justify-center bg-black/60 p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="create-project-title"
+      aria-labelledby="project-dialog-title"
     >
-      <div className="w-full max-w-lg rounded-lg bg-canvas-surface border border-canvas-border shadow-lg">
+      <div className="w-full max-w-lg max-h-full overflow-y-auto rounded-lg bg-canvas-surface border border-canvas-border shadow-lg">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-canvas-border">
-          <h2 id="create-project-title" className="text-base font-bold text-white">
-            Proyek Baru
+          <h2 id="project-dialog-title" className="text-base font-bold text-white">
+            {project ? 'Ubah proyek' : 'Proyek baru'}
           </h2>
           <button
             type="button"
@@ -254,23 +275,61 @@ export function CreateProjectDialog({
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-end space-x-3 pt-2">
-            <button
-              type="button"
-              onClick={handleClose}
-              disabled={submitting}
-              className="px-4 py-2.5 rounded-lg text-sm font-medium text-neutral-300 hover:text-white bg-canvas-card border border-canvas-border hover:border-neutral-600 transition-colors min-h-[44px]"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-accent text-neutral-950 hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-[44px]"
-            >
-              {submitting ? 'Membuat…' : 'Buat proyek'}
-            </button>
-          </div>
+          {confirmDelete ? (
+            <div className="space-y-3 pt-2" role="alert">
+              <p className="text-sm text-neutral-200">
+                Chat, plan, alur kerja, dan dokumen di proyek ini ikut terhapus
+                dan tidak bisa dikembalikan.
+              </p>
+              <div className="flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setConfirmDelete(false)}
+                  disabled={deleting}
+                  className="px-4 py-2.5 rounded-lg text-sm font-medium text-neutral-300 hover:text-white bg-canvas-card border border-canvas-border hover:border-neutral-600 disabled:opacity-50 transition-colors min-h-[44px]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={deleting}
+                  className="px-4 py-2.5 rounded-lg text-sm font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 transition-colors min-h-[44px]"
+                >
+                  {deleting ? 'Menghapus…' : 'Hapus permanen'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3 pt-2">
+              {project && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  disabled={busy}
+                  className="-ml-2 px-2 py-2.5 rounded-lg text-sm font-medium text-red-400 hover:text-red-300 disabled:opacity-50 transition-colors min-h-[44px]"
+                >
+                  Hapus
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleClose}
+                disabled={busy}
+                className="ml-auto px-4 py-2.5 rounded-lg text-sm font-medium text-neutral-300 hover:text-white bg-canvas-card border border-canvas-border hover:border-neutral-600 transition-colors min-h-[44px]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={busy}
+                className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-accent text-neutral-950 hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-[44px]"
+              >
+                {submitting ? 'Menyimpan…' : project ? 'Simpan' : 'Buat proyek'}
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </div>

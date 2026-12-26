@@ -5,7 +5,7 @@ import { Loader2 } from 'lucide-react';
 import type { Project, ListProjectsResponse } from '@/lib/types/api';
 import { apiFetch, ApiClientError } from '@/lib/api/client';
 import { ProjectCard } from '@/components/projects/ProjectCard';
-import { CreateProjectDialog } from '@/components/projects/CreateProjectDialog';
+import { ProjectDialog } from '@/components/projects/ProjectDialog';
 import { LoadingState, EmptyState, ErrorState } from '@/components/ui';
 
 type DashboardState = 'loading' | 'ready' | 'empty' | 'error';
@@ -25,6 +25,7 @@ export default function DashboardPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<DashboardError | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<Project | null>(null);
 
   const fetchProjects = useCallback(async () => {
     setState('loading');
@@ -86,7 +87,17 @@ export default function DashboardPage() {
 
   function handleProjectCreated(newProject: Project) {
     setProjects((prev) => [newProject, ...prev]);
+    setNextOffset((prev) => (prev === null ? null : prev + 1));
     setState('ready');
+  }
+
+  function handleProjectUpdated(updated: Project) {
+    setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+  }
+
+  function handleProjectDeleted(projectId: string) {
+    setProjects((prev) => prev.filter((p) => p.id !== projectId));
+    setNextOffset((prev) => (prev === null ? null : Math.max(0, prev - 1)));
   }
 
   return (
@@ -160,7 +171,7 @@ export default function DashboardPage() {
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {projects.map((project) => (
-              <ProjectCard key={project.id} project={project} />
+              <ProjectCard key={project.id} project={project} onEdit={setEditing} />
             ))}
           </div>
 
@@ -181,12 +192,20 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Create dialog */}
-      <CreateProjectDialog
-        open={dialogOpen}
-        onClose={() => setDialogOpen(false)}
-        onCreated={handleProjectCreated}
-      />
+      {dialogOpen && (
+        <ProjectDialog
+          onClose={() => setDialogOpen(false)}
+          onSaved={handleProjectCreated}
+        />
+      )}
+      {editing && (
+        <ProjectDialog
+          project={editing}
+          onClose={() => setEditing(null)}
+          onSaved={handleProjectUpdated}
+          onDeleted={handleProjectDeleted}
+        />
+      )}
     </div>
   );
 }
