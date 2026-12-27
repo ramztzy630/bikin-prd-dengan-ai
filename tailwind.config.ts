@@ -9,6 +9,9 @@ const config: Config = {
   darkMode: 'class',
   theme: {
     extend: {
+      borderRadius: {
+        lg: '1rem',
+      },
       colors: {
         background: 'var(--background)',
         foreground: 'var(--foreground)',

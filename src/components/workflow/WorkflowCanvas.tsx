@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ReactFlow,
   Background,
-  Controls,
+  MarkerType,
   MiniMap,
   useNodesState,
   useEdgesState,
@@ -18,6 +18,7 @@ import '@xyflow/react/dist/style.css';
 
 import { PhaseNamesContext, phaseNames } from './phase-names';
 import { WorkflowNodeComponent, type WorkflowNodeData } from './WorkflowNodeComponent';
+import { ZoomPill } from './ZoomPill';
 import { NodePanel } from './NodePanel';
 import { LoadingState, ErrorState, EmptyState } from '@/components/ui';
 import { ApiClientError } from '@/lib/api/client';
@@ -47,7 +48,10 @@ const nodeTypes = {
 
 const MAX_NODES = 500;
 const MAX_EDGES = 1500;
-const EDGE_STYLE = { stroke: '#5c5c57', strokeWidth: 2 };
+const EDGE_LOOK = {
+  style: { stroke: '#8a8a83', strokeWidth: 2 },
+  markerEnd: { type: MarkerType.Arrow, color: '#8a8a83', width: 18, height: 18 },
+};
 
 const SAVE_STATUS_LABELS: Record<SaveStatus, string> = {
   idle: '',
@@ -60,7 +64,7 @@ const SAVE_STATUS_LABELS: Record<SaveStatus, string> = {
 // waits for them so it never loads a graph older than the last edit.
 const leavingSaves = new Map<string, Promise<void>>();
 
-const CANVAS_HEIGHT = 'flex-1 min-h-[420px]';
+const CANVAS_HEIGHT = 'min-h-0 flex-1';
 
 function toFlow(data: GetWorkflowResponse): {
   nodes: FlowNode[];
@@ -84,7 +88,7 @@ function toFlow(data: GetWorkflowResponse): {
       source: e.source_node_key,
       target: e.target_node_key,
       data: e.data ?? {},
-      style: EDGE_STYLE,
+      ...EDGE_LOOK,
     })),
   };
 }
@@ -232,7 +236,7 @@ export function WorkflowCanvas({
         source,
         target,
         data: {},
-        style: EDGE_STYLE,
+        ...EDGE_LOOK,
       },
     ]);
   }
@@ -369,7 +373,7 @@ export function WorkflowCanvas({
                   type="button"
                   onClick={() => void runCreate(newestVersion)}
                   disabled={creating}
-                  className="inline-flex items-center rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-neutral-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 min-h-[44px]"
+                  className="inline-flex items-center rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-neutral-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 min-h-[44px]"
                 >
                   {creating ? 'Menyusun…' : 'Buat Alur Kerja dari Plan'}
                 </button>
@@ -377,7 +381,7 @@ export function WorkflowCanvas({
                 <button
                   type="button"
                   onClick={onGoToPlan}
-                  className="inline-flex items-center rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-neutral-950 hover:brightness-110 min-h-[44px]"
+                  className="inline-flex items-center rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-neutral-950 hover:brightness-110 min-h-[44px]"
                 >
                   Ke tab Plan
                 </button>
@@ -386,7 +390,7 @@ export function WorkflowCanvas({
                   type="button"
                   onClick={addNode}
                   disabled={creating}
-                  className="inline-flex items-center rounded-lg border border-canvas-border bg-canvas-card px-4 py-2.5 text-sm font-medium text-neutral-200 hover:border-neutral-600 disabled:opacity-60 min-h-[44px]"
+                  className="inline-flex items-center rounded-full border border-canvas-border bg-canvas-card px-4 py-2.5 text-sm font-medium text-neutral-200 hover:border-neutral-600 disabled:opacity-60 min-h-[44px]"
                 >
                   Mulai dari kosong
                 </button>
@@ -424,7 +428,7 @@ export function WorkflowCanvas({
             type="button"
             onClick={addNode}
             disabled={creating || nodes.length >= MAX_NODES}
-            className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-neutral-950 hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60 min-h-[44px]"
+            className="rounded-full bg-accent px-4 text-xs font-semibold text-neutral-950 hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60 min-h-[44px]"
           >
             Tambah node
           </button>
@@ -447,7 +451,7 @@ export function WorkflowCanvas({
             type="button"
             onClick={() => setConfirmOpen(true)}
             disabled={creating || confirmOpen}
-            className="rounded-lg border border-canvas-border bg-canvas-surface/90 px-3 py-1.5 text-xs font-medium text-neutral-200 shadow-lg hover:border-accent/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 min-h-[44px]"
+            className="rounded-full border border-canvas-border bg-canvas-surface px-4 text-xs font-medium text-neutral-200 hover:border-accent/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 min-h-[44px]"
           >
             {creating ? 'Menyusun…' : 'Buat Ulang dari Plan'}
           </button>
@@ -487,7 +491,7 @@ export function WorkflowCanvas({
                     setCreateError(null);
                   }}
                   disabled={creating}
-                  className="rounded-md border border-canvas-border px-3 py-1.5 font-medium text-neutral-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
+                  className="rounded-full border border-canvas-border px-4 py-1.5 font-medium text-neutral-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
                 >
                   Batal
                 </button>
@@ -499,7 +503,7 @@ export function WorkflowCanvas({
                     })(true)
                   }
                   disabled={creating}
-                  className="rounded-md bg-accent px-3 py-1.5 font-semibold text-neutral-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
+                  className="rounded-full bg-accent px-4 py-1.5 font-semibold text-neutral-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 min-h-[36px]"
                 >
                   {creating ? 'Menyusun…' : 'Ya, ganti'}
                 </button>
@@ -537,6 +541,7 @@ export function WorkflowCanvas({
             padding: { top: '72px', right: 0.1, bottom: 0.1, left: 0.1 },
             maxZoom: 1,
           }}
+          attributionPosition="bottom-center"
           minZoom={0.2}
           maxZoom={2}
           className="bg-canvas-bg"
@@ -548,15 +553,15 @@ export function WorkflowCanvas({
             size={1.5}
             color="rgba(255, 255, 255, 0.08)"
           />
-          <Controls
-            className="!bg-canvas-card !border !border-canvas-border !rounded-lg !overflow-hidden [&>button]:!bg-canvas-card [&>button]:!border-b [&>button]:!border-canvas-border [&>button]:!text-neutral-300 hover:[&>button]:!bg-neutral-800"
-          />
+          <ZoomPill />
           <MiniMap
+            position="bottom-left"
+            style={{ width: 120, height: 80 }}
             zoomable
             pannable
             nodeColor="#3d3d3a"
             maskColor="rgba(18, 18, 17, 0.7)"
-            className={`!bg-canvas-surface !border !border-canvas-border !rounded-lg overflow-hidden !hidden sm:!block ${selectedNode ? 'md:!hidden' : ''}`}
+            className={`!bg-canvas-surface !border !border-canvas-border !rounded-lg overflow-hidden !hidden sm:!block`}
           />
         </ReactFlow>
         </PhaseNamesContext.Provider>

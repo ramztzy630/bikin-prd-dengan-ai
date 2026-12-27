@@ -6,9 +6,14 @@ import type { ProjectMessage } from '@/lib/types/api';
 interface MessageListProps {
   messages: ProjectMessage[];
   pending?: boolean;
+  /** The message being sent, shown until the server returns it. */
+  pendingText?: string;
 }
 
-export function MessageList({ messages, pending }: MessageListProps) {
+const USER_BUBBLE =
+  'ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-3xl rounded-br-lg border border-canvas-border bg-canvas-surface px-4 py-3 text-[15px] leading-relaxed text-neutral-100';
+
+export function MessageList({ messages, pending, pendingText }: MessageListProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -16,43 +21,45 @@ export function MessageList({ messages, pending }: MessageListProps) {
   }, [messages, pending]);
 
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-6 space-y-4">
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto w-full max-w-3xl space-y-7 px-4 py-6">
       {messages.length === 0 && !pending ? (
         <p className="py-16 text-center text-sm text-neutral-400">
           Ceritakan ide aplikasimu.
         </p>
       ) : (
-        messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={`flex max-w-3xl ${
-              msg.role === 'user' ? 'ml-auto justify-end' : ''
-            }`}
-          >
-            {/* Bubble */}
+        messages.map((msg) => {
+          const time = (
+            <div className="mt-1.5 text-[11px] text-neutral-500">
+              {new Date(msg.created_at).toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+            </div>
+          );
+          return msg.role === 'user' ? (
+            <div key={msg.id} className={USER_BUBBLE}>
+              {msg.content}
+              {time}
+            </div>
+          ) : (
             <div
-              className={`rounded-lg px-4 py-3 text-sm leading-relaxed max-w-[85%] whitespace-pre-wrap break-words ${
-                msg.role === 'user'
-                  ? 'bg-canvas-muted text-neutral-100'
-                  : 'bg-canvas-card border border-canvas-border text-neutral-200'
-              }`}
+              key={msg.id}
+              className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-neutral-300"
             >
               {msg.content}
-              <div className="mt-1.5 text-[10px] text-neutral-500">
-                {new Date(msg.created_at).toLocaleTimeString('id-ID', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </div>
+              {time}
             </div>
-          </div>
-        ))
+          );
+        })
       )}
+
+      {pending && pendingText && <div className={USER_BUBBLE}>{pendingText}</div>}
 
       {/* Pending indicator — typing indicator, never shows an optimistic assistant message */}
       {pending && (
-        <div className="flex items-start space-x-3 max-w-3xl">
-          <div className="rounded-lg px-4 py-3 bg-canvas-card border border-canvas-border">
+        <div>
+          <div>
             <div className="flex space-x-1.5" role="status" aria-label="AI sedang menulis">
               <span className="w-2 h-2 rounded-full bg-neutral-500 animate-bounce" style={{ animationDelay: '0ms' }} />
               <span className="w-2 h-2 rounded-full bg-neutral-500 animate-bounce" style={{ animationDelay: '150ms' }} />
@@ -63,6 +70,7 @@ export function MessageList({ messages, pending }: MessageListProps) {
       )}
 
       <div ref={messagesEndRef} aria-hidden="true" />
+      </div>
     </div>
   );
 }

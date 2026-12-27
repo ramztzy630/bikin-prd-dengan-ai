@@ -339,7 +339,7 @@ export function PlanView({ projectId, projectName, onNotFound }: PlanViewProps) 
         type="button"
         onClick={handleGenerate}
         disabled={generating}
-        className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-5 py-3 rounded-lg text-sm font-semibold bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed text-neutral-950 transition-colors min-h-[48px]"
+        className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-5 py-3 rounded-full text-sm font-semibold bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed text-neutral-950 transition-colors min-h-[48px]"
       >
         <span>
           {generating

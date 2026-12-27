@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import type { ProjectMessage } from '@/lib/types/api';
 import { ApiClientError } from '@/lib/api/client';
 import {
@@ -8,6 +8,7 @@ import {
   sendProjectMessage,
   formatChatErrorMessage,
 } from '@/lib/api/messages';
+import { takeIdeaDraft } from '@/lib/ideaDraft';
 import { LoadingState, ErrorState, NotFoundState } from '@/components/ui';
 import { MessageList } from './MessageList';
 import { ChatComposer } from './ChatComposer';
@@ -30,6 +31,7 @@ export function PlannerChat({ projectId, onNotFound }: PlannerChatProps) {
   const [sendError, setSendError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const [draft, setDraft] = useState('');
 
   const fetchMessages = useCallback(async () => {
     setLoading(true);
@@ -70,30 +72,41 @@ export function PlannerChat({ projectId, onNotFound }: PlannerChatProps) {
     fetchMessages();
   }, [fetchMessages]);
 
-  async function handleSend(content: string): Promise<boolean> {
+  async function handleSend(content: string): Promise<void> {
+    setDraft(content);
     setSendError(null);
     setPending(true);
 
     try {
       const data = await sendProjectMessage(projectId, content);
       setMessages((prev) => [...prev, data.userMessage, data.assistantMessage]);
+      setDraft('');
       setPending(false);
-      return true;
     } catch (err) {
       if (err instanceof ApiClientError) {
         if (err.status === 404 || err.code === 'NOT_FOUND') {
           setNotFound(true);
           onNotFound?.();
           setPending(false);
-          return false;
+          return;
         }
       }
       const formatted = formatChatErrorMessage(err);
       setSendError(formatted);
       setPending(false);
-      return false;
     }
   }
+
+  // First visit after typing an idea on the dashboard: send it right away.
+  const handleSendRef = useRef(handleSend);
+  handleSendRef.current = handleSend;
+  useEffect(() => {
+    if (loading || fetchError || notFound) return;
+    const idea = takeIdeaDraft(projectId);
+    if (idea && messages.length === 0) void handleSendRef.current(idea);
+    // Only when loading finishes; later messages must not trigger it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, projectId]);
 
   if (notFound) {
     return (
@@ -136,9 +149,13 @@ export function PlannerChat({ projectId, onNotFound }: PlannerChatProps) {
   }
 
   return (
-    <div className="flex-1 flex flex-col min-h-[500px]">
-      <MessageList messages={messages} pending={pending} />
-      <ChatComposer onSend={handleSend} disabled={pending} error={sendError} />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <MessageList messages={messages} pending={pending} pendingText={draft} />
+      <ChatComposer
+        value={pending ? '' : draft}
+        onChange={setDraft}
+        onSend={handleSend}
+        disabled={pending} error={sendError} />
     </div>
   );
 }

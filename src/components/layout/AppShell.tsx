@@ -13,6 +13,7 @@ export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const [signingOut, setSigningOut] = useState(false);
   const isLogin = pathname === '/login';
+  const isWorkspace = pathname.startsWith('/projects/');
 
   async function handleSignOut() {
     if (signingOut) return;
@@ -28,11 +29,19 @@ export function AppShell({ children }: AppShellProps) {
     }
   }
 
+  if (isWorkspace) {
+    return (
+      <main className="flex h-dvh flex-col overflow-hidden bg-canvas-bg text-neutral-100">
+        {children}
+      </main>
+    );
+  }
+
   return (
     <div className="min-h-dvh flex flex-col bg-canvas-bg text-neutral-100">
-      <header className="sticky top-0 z-50 border-b border-canvas-border bg-canvas-bg">
+      <header className="sticky top-0 z-40 bg-canvas-bg">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14">
+          <div className="flex items-center justify-between h-16">
             <Link
               href="/"
               className="flex items-center space-x-3 rounded-lg p-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -49,7 +58,7 @@ export function AppShell({ children }: AppShellProps) {
                 disabled={signingOut}
                 aria-label="Keluar"
                 title="Keluar"
-                className="inline-flex items-center justify-center w-11 h-11 rounded-lg text-neutral-400 hover:text-white hover:bg-canvas-card border border-transparent hover:border-canvas-border disabled:opacity-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-canvas-surface border border-canvas-border text-neutral-400 hover:text-white hover:border-neutral-600 disabled:opacity-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <LogOut className="w-5 h-5" />
               </button>

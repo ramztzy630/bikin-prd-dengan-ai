@@ -93,7 +93,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-accent text-neutral-950 hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-[44px]"
+            className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-full text-sm font-semibold bg-accent text-neutral-950 hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-[44px]"
           >
             <span>{loading ? 'Masuk…' : 'Masuk'}</span>
           </button>

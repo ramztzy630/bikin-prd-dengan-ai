@@ -86,3 +86,12 @@ export function validateChatMessage(text: string): ValidationResult {
     errors,
   };
 }
+
+/** Short project name taken from the first line of an idea. */
+export function projectNameFromIdea(idea: string, max = 60): string {
+  const line = (idea.trim().split('\n')[0] ?? '').trim().replace(/\s+/g, ' ');
+  if (line.length <= max) return line;
+  const cut = line.slice(0, max);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > max / 2 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+}

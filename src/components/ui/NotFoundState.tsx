@@ -22,7 +22,7 @@ export function NotFoundState({
       <p className="mt-1.5 text-sm text-neutral-400 max-w-md">{message}</p>
       <Link
         href={backHref}
-        className="mt-5 inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg text-sm font-medium bg-canvas-card border border-canvas-border text-neutral-200 hover:bg-canvas-surface hover:border-accent/50 transition-colors min-h-[44px]"
+        className="mt-5 inline-flex items-center space-x-2 px-4 py-2.5 rounded-full text-sm font-medium bg-canvas-card border border-canvas-border text-neutral-200 hover:bg-canvas-surface hover:border-accent/50 transition-colors min-h-[44px]"
       >
         <span>{backLabel}</span>
       </Link>

@@ -25,9 +25,14 @@ export const WorkflowNodeComponent = memo(function WorkflowNodeComponent(
 ) {
   const phases = useContext(PhaseNamesContext);
 
+  const phaseNumber =
+    data.node_type === 'milestone' && data.phase
+      ? [...phases.keys()].indexOf(data.phase) + 1
+      : 0;
+
   return (
     <div
-      className={`min-w-[220px] max-w-[280px] rounded-lg bg-canvas-card border ${selected ? 'border-accent' : 'border-canvas-border'} p-3.5 shadow-lg shadow-black/40 text-left transition-shadow hover:shadow-xl focus:outline-none`}
+      className={`min-w-[220px] max-w-[280px] rounded-2xl bg-canvas-card border ${selected ? 'border-accent' : 'border-canvas-border'} p-3.5 shadow-lg shadow-black/40 text-left transition-shadow hover:shadow-xl focus:outline-none`}
     >
       <Handle
         type="target"
@@ -38,12 +43,17 @@ export const WorkflowNodeComponent = memo(function WorkflowNodeComponent(
       {/* Header: phase & type badge */}
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center space-x-1.5 min-w-0">
+          {phaseNumber > 0 && (
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-[11px] font-medium text-neutral-950">
+              {phaseNumber}
+            </span>
+          )}
           <span className="text-[10px] text-neutral-400 truncate">
             {NODE_TYPE_LABELS[data.node_type]}
           </span>
         </div>
         {data.phase && data.node_type !== 'milestone' && (
-          <span className="text-[9px] px-1.5 py-0.5 rounded bg-neutral-800 text-accent border border-neutral-700 truncate max-w-[150px]">
+          <span className="text-[9px] px-2 py-0.5 rounded-full bg-neutral-800 text-accent border border-neutral-700 truncate max-w-[150px]">
             {phases.get(data.phase) ?? data.phase}
           </span>
         )}

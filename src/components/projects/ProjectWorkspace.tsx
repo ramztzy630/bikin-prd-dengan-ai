@@ -10,30 +10,35 @@ import {
   ClipboardList,
   ArrowLeft,
   Pencil,
+  Download,
+  LayoutGrid,
 } from 'lucide-react';
 import type { Project, GetProjectResponse } from '@/lib/types/api';
 import { apiFetch, ApiClientError } from '@/lib/api/client';
-import { LoadingState, ErrorState, NotFoundState } from '@/components/ui';
+import { exportDocuments } from '@/lib/api/documents';
+import { LoadingState, ErrorState, NotFoundState, PillTabs } from '@/components/ui';
 import { ProjectDialog } from './ProjectDialog';
+import { ProjectOverview } from './ProjectOverview';
 import { PlannerChat } from '@/components/chat/PlannerChat';
 import { PlanView } from '@/components/plan/PlanView';
 import { WorkflowCanvas } from '@/components/workflow/WorkflowCanvas';
 import { DocumentsView } from '@/components/documents/DocumentsView';
 
-export type TabKey = 'chat' | 'plan' | 'workflow' | 'documents';
+export type TabKey = 'chat' | 'overview' | 'plan' | 'workflow' | 'documents';
 
-interface TabItem {
-  key: TabKey;
-  label: string;
-  icon: React.ElementType;
-}
-
-const TABS: TabItem[] = [
+const MODES = [
   { key: 'chat', label: 'Chat', icon: Sparkles },
+  { key: 'project', label: 'Rencana', icon: ClipboardList },
+] as const;
+
+const SECTIONS = [
+  { key: 'overview', label: 'Ringkasan', icon: LayoutGrid },
   { key: 'plan', label: 'Plan', icon: ClipboardList },
   { key: 'workflow', label: 'Alur Kerja', icon: Workflow },
   { key: 'documents', label: 'Dokumen', icon: FileText },
-];
+] as const;
+
+type SectionKey = (typeof SECTIONS)[number]['key'];
 
 interface WorkspaceError {
   code: string;
@@ -56,7 +61,43 @@ export function ProjectWorkspace({
   const [project, setProject] = useState<Project | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [lastSection, setLastSection] = useState<SectionKey>(
+    initialTab === 'chat' ? 'overview' : initialTab
+  );
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const router = useRouter();
+
+  const handleNotFound = useCallback(() => setNotFound(true), []);
+
+  function openSection(section: SectionKey) {
+    setLastSection(section);
+    setActiveTab(section);
+  }
+
+  async function handleDownload() {
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      const { blob, fileName } = await exportDocuments(projectId);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setDownloadError(
+        err instanceof ApiClientError && err.code === 'NOT_FOUND'
+          ? 'Belum ada dokumen. Buat dulu di Rencana, bagian Dokumen.'
+          : 'Gagal mengunduh dokumen. Coba lagi.'
+      );
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -141,125 +182,92 @@ export function ProjectWorkspace({
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden">
-      {/* Project Sub-Header */}
-      <div className="bg-canvas-surface border-b border-canvas-border px-4 sm:px-6 lg:px-8 pt-4 pb-0 shrink-0">
-        <div className="max-w-7xl mx-auto space-y-3">
-          {/* Top row: back link & title */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center space-x-3 min-w-0">
-              <Link
-                href="/dashboard"
-                className="p-2 -ml-2 rounded-lg text-neutral-400 hover:text-white hover:bg-canvas-card transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                aria-label="Kembali ke proyek"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </Link>
-              <div className="min-w-0">
-                <div className="flex items-center space-x-2">
-                  <h1 className="text-base sm:text-lg font-bold text-white truncate">
-                    {project.name}
-                  </h1>
-                </div>
-                {project.idea && (
-                  <p className="text-xs text-neutral-400 truncate max-w-xl">
-                    {project.idea}
-                  </p>
-                )}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              aria-label="Ubah proyek"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-neutral-400 hover:text-white hover:bg-canvas-card transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <Pencil className="w-4 h-4" />
-            </button>
-          </div>
+    <div className="flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]">
+      <header className="mx-auto flex w-full max-w-7xl shrink-0 items-center gap-1 px-2 py-2 sm:px-6">
+        <Link
+          href="/dashboard"
+          aria-label="Kembali ke proyek"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </Link>
+        <h1 className="min-w-0 truncate text-base font-semibold text-white sm:text-lg">
+          {project.name}
+        </h1>
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          aria-label="Ubah proyek"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <Pencil className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={handleDownload}
+          disabled={downloading}
+          className="ml-auto flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border border-canvas-border bg-canvas-surface px-4 text-sm font-medium text-white transition-colors hover:border-neutral-600 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <Download aria-hidden className="h-4 w-4" />
+          {downloading ? 'Mengunduh…' : 'Unduh'}
+        </button>
+      </header>
 
-          {/* Tab Navigation — desktop only */}
-          <div className="hidden md:flex space-x-2 border-t border-canvas-border/60 pt-1 -mb-px" role="tablist" aria-label="Bagian proyek">
-            {TABS.map((tab) => {
-              const isActive = activeTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`flex items-center space-x-2 px-4 py-3 border-b-2 text-sm font-medium transition-colors whitespace-nowrap min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                    isActive
-                      ? 'border-accent text-white font-semibold'
-                      : 'border-transparent text-neutral-400 hover:text-neutral-200 hover:border-neutral-600'
-                  }`}
-                  aria-selected={isActive}
-                  role="tab"
-                >
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      {downloadError && (
+        <p role="alert" className="shrink-0 px-4 pb-2 text-center text-sm text-red-300">
+          {downloadError}
+        </p>
+      )}
 
-      {/* Tab Panels */}
-      <div className="flex-1 flex flex-col overflow-hidden relative pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
-        {activeTab === 'chat' && (
-          <PlannerChat
-            projectId={project.id}
-            onNotFound={() => setNotFound(true)}
-          />
-        )}
-        {activeTab === 'plan' && (
-          <PlanView
-            projectId={project.id}
-            projectName={project.name}
-            onNotFound={() => setNotFound(true)}
-          />
-        )}
-        {activeTab === 'workflow' && (
-          <WorkflowCanvas
-            projectId={project.id}
-            onGoToPlan={() => setActiveTab('plan')}
-            onNotFound={() => setNotFound(true)}
-          />
-        )}
-        {activeTab === 'documents' && (
-          <DocumentsView
-            projectId={project.id}
-            onNotFound={() => setNotFound(true)}
+      <div className="flex shrink-0 flex-col items-center gap-3 px-2 pb-3 sm:px-6 md:flex-row md:justify-center">
+        <PillTabs
+          tabs={MODES}
+          active={activeTab === 'chat' ? 'chat' : 'project'}
+          onSelect={(mode) => setActiveTab(mode === 'chat' ? 'chat' : lastSection)}
+          label="Mode proyek"
+        />
+        {activeTab !== 'chat' && (
+          <PillTabs
+            tabs={SECTIONS}
+            active={activeTab}
+            onSelect={openSection}
+            label="Bagian proyek"
           />
         )}
       </div>
 
-      {/* Navigasi bawah — mobile */}
-      <nav
-        className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-canvas-border bg-canvas-bg pb-[env(safe-area-inset-bottom)]"
-        aria-label="Navigasi proyek"
-      >
-        <div className="grid grid-cols-4" role="tablist" aria-label="Bagian proyek">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setActiveTab(tab.key)}
-                className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium transition-colors min-h-[56px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                  isActive ? 'text-accent' : 'text-neutral-400 hover:text-neutral-200'
-                }`}
-                aria-selected={isActive}
-                role="tab"
-              >
-                <Icon className="w-5 h-5" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+      {activeTab === 'chat' ? (
+        <PlannerChat projectId={project.id} onNotFound={handleNotFound} />
+      ) : (
+        <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col px-2 pb-2 sm:px-6 sm:pb-6">
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-canvas-border bg-canvas-surface">
+            {activeTab === 'overview' && (
+              <ProjectOverview
+                projectId={project.id}
+                onOpen={openSection}
+                onNotFound={handleNotFound}
+              />
+            )}
+            {activeTab === 'plan' && (
+              <PlanView
+                projectId={project.id}
+                projectName={project.name}
+                onNotFound={handleNotFound}
+              />
+            )}
+            {activeTab === 'workflow' && (
+              <WorkflowCanvas
+                projectId={project.id}
+                onGoToPlan={() => openSection('plan')}
+                onNotFound={handleNotFound}
+              />
+            )}
+            {activeTab === 'documents' && (
+              <DocumentsView projectId={project.id} onNotFound={handleNotFound} />
+            )}
+          </div>
         </div>
-      </nav>
+      )}
 
       {editing && (
         <ProjectDialog

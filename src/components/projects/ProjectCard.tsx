@@ -19,31 +19,30 @@ export function ProjectCard({ project, onEdit }: ProjectCardProps) {
 
   return (
     <div className="relative">
-    <Link
-      href={`/projects/${project.id}`}
-      className="group block h-full p-4 pr-14 rounded-lg bg-canvas-card border border-canvas-border hover:border-accent/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <h3 className="text-sm font-semibold text-neutral-100 truncate group-hover:text-white transition-colors">
+      <Link
+        href={`/projects/${project.id}`}
+        className="group flex h-full flex-col overflow-hidden rounded-3xl border border-canvas-border bg-canvas-surface transition-colors hover:border-neutral-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        {/* A sheet of paper with the idea on it */}
+        <div className="h-32 overflow-hidden px-4 pt-5 [mask-image:linear-gradient(#000_55%,transparent)]">
+          <p className="h-full overflow-hidden rounded-t-xl border border-b-0 border-canvas-border bg-canvas-bg px-3 py-3 text-xs leading-relaxed text-neutral-400">
+            {project.idea}
+          </p>
+        </div>
+        <div className="flex-1 space-y-1 p-4 pr-12">
+          <h3 className="line-clamp-2 text-sm font-semibold text-neutral-100 group-hover:text-white">
             {project.name}
           </h3>
-          {project.idea && (
-            <p className="text-xs text-neutral-400 line-clamp-2 leading-relaxed">
-              {project.idea}
-            </p>
-          )}
           <p className="text-xs text-neutral-500">{updatedDate}</p>
         </div>
-      </div>
-    </Link>
+      </Link>
       <button
         type="button"
         onClick={() => onEdit(project)}
         aria-label={`Ubah ${project.name}`}
-        className="absolute top-1.5 right-1.5 flex h-11 w-11 items-center justify-center rounded-lg text-neutral-500 hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="absolute bottom-2 right-2 flex h-11 w-11 items-center justify-center rounded-full text-neutral-500 transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
-        <Pencil className="w-4 h-4" />
+        <Pencil className="h-4 w-4" />
       </button>
     </div>
   );

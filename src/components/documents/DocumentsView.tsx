@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Download, Save, X } from 'lucide-react';
+import { RefreshCw, Save, X } from 'lucide-react';
 import type { DocumentSummary, ProjectDocument } from '@/lib/types/api';
 import { ApiClientError } from '@/lib/api/client';
 import {
@@ -9,7 +9,6 @@ import {
   getDocument,
   generateDocuments,
   updateDocument,
-  exportDocuments,
   formatDocumentErrorMessage,
 } from '@/lib/api/documents';
 import {
@@ -62,7 +61,6 @@ export function DocumentsView({ projectId, onNotFound }: DocumentsViewProps) {
 
   const [generating, setGenerating] = useState(false);
   const [elapsed, setElapsed] = useState(0);
-  const [exporting, setExporting] = useState(false);
 
   const [editing, setEditing] = useState(false);
   const [editContent, setEditContent] = useState('');
@@ -206,34 +204,6 @@ export function DocumentsView({ projectId, onNotFound }: DocumentsViewProps) {
     }
   }
 
-  async function handleExport() {
-    if (exporting) return;
-
-    setExporting(true);
-    setActionError(null);
-
-    try {
-      const { blob, fileName } = await exportDocuments(projectId);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    } catch (err: unknown) {
-      if (isNotFoundError(err)) {
-        setNotFound(true);
-        onNotFound?.();
-        return;
-      }
-      setActionError(toDocError(err));
-    } finally {
-      setExporting(false);
-    }
-  }
-
   if (notFound) {
     return (
       <div className="flex-1 flex items-center justify-center min-h-[400px]">
@@ -265,7 +235,7 @@ export function DocumentsView({ projectId, onNotFound }: DocumentsViewProps) {
             onRetry={fetchDocuments}
           />
           {fetchError.requestId && (
-            <p className="text-center text-xs font-mono text-neutral-500">
+            <p className="text-center text-xs text-neutral-500">
               Request ID: {fetchError.requestId}
             </p>
           )}
@@ -281,7 +251,7 @@ export function DocumentsView({ projectId, onNotFound }: DocumentsViewProps) {
     >
       <span>{actionError.message}</span>
       {actionError.requestId && (
-        <p className="text-xs font-mono text-red-300/80">
+        <p className="text-xs text-red-300/80">
           Request ID: {actionError.requestId}
         </p>
       )}
@@ -300,7 +270,7 @@ export function DocumentsView({ projectId, onNotFound }: DocumentsViewProps) {
                 type="button"
                 onClick={handleGenerate}
                 disabled={generating}
-                className="inline-flex items-center justify-center space-x-2 px-5 py-3 rounded-lg text-sm font-semibold bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed text-neutral-950 transition-colors min-h-[48px]"
+                className="inline-flex items-center justify-center space-x-2 px-5 py-3 rounded-full text-sm font-semibold bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed text-neutral-950 transition-colors min-h-[48px]"
               >
                 {generating ? (
                   <>
@@ -320,10 +290,10 @@ export function DocumentsView({ projectId, onNotFound }: DocumentsViewProps) {
   }
 
   return (
-    <div className="flex-1 flex flex-col md:flex-row h-full min-h-[550px] divide-y md:divide-y-0 md:divide-x divide-canvas-border">
+    <div className="flex min-h-0 flex-1 flex-col divide-y divide-canvas-border md:flex-row md:divide-x md:divide-y-0">
       {/* Sidebar: Documents list */}
-      <aside className="w-full md:w-72 lg:w-80 shrink-0 bg-canvas-surface/40 p-3 sm:p-4 space-y-2 overflow-y-auto">
-        <div className="space-y-1">
+      <aside className="w-full shrink-0 overflow-x-auto p-3 [scrollbar-width:none] md:w-72 md:overflow-y-auto md:p-4">
+        <div className="flex gap-2 md:flex-col md:gap-1">
           {documents.map((doc) => {
             const isSelected = doc.id === selectedId;
             return (
@@ -336,19 +306,19 @@ export function DocumentsView({ projectId, onNotFound }: DocumentsViewProps) {
                   }
                 }}
                 disabled={generating}
-                className={`w-full flex items-center justify-between p-3 rounded-lg text-left text-sm transition-colors min-h-[44px] disabled:opacity-60 ${
+                className={`flex shrink-0 items-center justify-between gap-2 rounded-full px-4 py-2 md:w-full text-left text-sm transition-colors min-h-[44px] disabled:opacity-60 ${
                   isSelected
-                    ? 'bg-canvas-card border border-accent/40 text-white shadow-sm'
+                    ? 'border border-canvas-border bg-canvas-muted text-white'
                     : 'text-neutral-300 hover:text-white hover:bg-canvas-card/60 border border-transparent'
                 }`}
               >
                 <div className="flex items-center space-x-2.5 min-w-0">
-                  <span className="font-mono text-xs truncate">
+                  <span className="text-xs truncate">
                     {doc.file_name}
                   </span>
                 </div>
                 <div className="flex items-center space-x-2 shrink-0">
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-neutral-800 text-neutral-400 border border-neutral-700">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-neutral-800 text-neutral-400 border border-neutral-700">
                     v{doc.version}
                   </span>
                 </div>
@@ -359,15 +329,15 @@ export function DocumentsView({ projectId, onNotFound }: DocumentsViewProps) {
       </aside>
 
       {/* Main Preview Area */}
-      <main className="flex-1 flex flex-col overflow-y-auto p-4 sm:p-6 lg:p-8 bg-canvas-bg/80">
+      <main className="flex-1 flex flex-col min-h-0 overflow-y-auto p-5 sm:p-8">
         {/* Document Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-6 border-b border-canvas-border">
           <div className="space-y-1">
             <div className="flex items-center space-x-2.5">
-              <h2 className="text-base sm:text-lg font-bold font-mono text-white">
+              <h2 className="text-base sm:text-lg font-bold text-white">
                 {activeDoc.file_name}
               </h2>
-              <span className="text-xs font-mono px-2 py-0.5 rounded bg-neutral-800 text-neutral-300 border border-neutral-700">
+              <span className="text-xs px-2 py-0.5 rounded bg-neutral-800 text-neutral-300 border border-neutral-700">
                 versi {activeDoc.version}
               </span>
             </div>
@@ -383,23 +353,10 @@ export function DocumentsView({ projectId, onNotFound }: DocumentsViewProps) {
             <button
               type="button"
               onClick={startEditing}
-              disabled={editing || saving || generating || exporting}
-              className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-canvas-card border border-canvas-border text-neutral-200 hover:bg-canvas-surface hover:border-accent/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-[40px]"
+              disabled={editing || saving || generating}
+              className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-full text-xs font-medium bg-canvas-card border border-canvas-border text-neutral-200 hover:bg-canvas-surface hover:border-accent/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-[40px]"
             >
               <span>Edit</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleExport}
-              disabled={exporting || editing || generating}
-              className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-canvas-card border border-canvas-border text-neutral-200 hover:bg-canvas-surface hover:border-accent/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-[40px]"
-            >
-              {exporting ? (
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Download className="w-3.5 h-3.5" />
-              )}
-              <span>Unduh ZIP</span>
             </button>
           </div>
         </div>
@@ -414,14 +371,14 @@ export function DocumentsView({ projectId, onNotFound }: DocumentsViewProps) {
               onChange={(e) => setEditContent(e.target.value)}
               maxLength={MAX_CONTENT_LENGTH}
               disabled={saving}
-              className="flex-1 min-h-[320px] w-full rounded-lg bg-canvas-surface border border-canvas-border px-4 py-3 text-sm font-mono text-neutral-100 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent resize-y disabled:opacity-60"
+              className="flex-1 min-h-[320px] w-full rounded-lg bg-canvas-surface border border-canvas-border px-4 py-3 text-sm text-neutral-100 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent resize-y disabled:opacity-60"
             />
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed text-neutral-950 transition-colors min-h-[44px]"
+                className="inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-full text-sm font-semibold bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed text-neutral-950 transition-colors min-h-[44px]"
               >
                 {saving ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />
@@ -437,7 +394,7 @@ export function DocumentsView({ projectId, onNotFound }: DocumentsViewProps) {
                   setActionError(null);
                 }}
                 disabled={saving}
-                className="inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-lg text-sm font-medium bg-canvas-card border border-canvas-border text-neutral-200 hover:bg-canvas-surface disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-[44px]"
+                className="inline-flex items-center space-x-1.5 px-4 py-2.5 rounded-full text-sm font-medium bg-canvas-card border border-canvas-border text-neutral-200 hover:bg-canvas-surface disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-[44px]"
               >
                 <X className="w-4 h-4" />
                 <span>Batal</span>
@@ -445,7 +402,7 @@ export function DocumentsView({ projectId, onNotFound }: DocumentsViewProps) {
             </div>
           </div>
         ) : (
-          <div className="flex-1 bg-canvas-card/40 border border-canvas-border rounded-lg p-5 sm:p-8">
+          <div className="flex-1">
             {loadingDoc ? (
               <LoadingState message="Memuat dokumen…" />
             ) : (

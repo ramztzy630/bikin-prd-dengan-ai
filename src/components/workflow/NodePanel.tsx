@@ -63,7 +63,7 @@ export function NodePanel({
   return (
     <aside
       aria-label="Ubah node"
-      className="fixed z-50 inset-x-0 bottom-0 max-h-[70dvh] overflow-y-auto overscroll-contain rounded-t-lg border border-canvas-border bg-canvas-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lg md:absolute md:z-20 md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[min(360px,35vw)] md:rounded-none md:border-y-0 md:border-r-0 md:border-l md:p-5"
+      className="fixed z-50 inset-x-0 bottom-0 max-h-[70dvh] overflow-y-auto overscroll-contain rounded-t-3xl border border-canvas-border bg-canvas-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lg md:absolute md:z-20 md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[min(360px,35vw)] md:rounded-none md:border-y-0 md:border-r-0 md:border-l md:p-5"
     >
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-base font-semibold text-white">Ubah node</h2>
@@ -185,14 +185,14 @@ export function NodePanel({
                 type="button"
                 autoFocus
                 onClick={() => setConfirmDelete(false)}
-                className="rounded-lg border border-canvas-border px-3 text-sm font-medium text-neutral-300 hover:text-white min-h-[44px]"
+                className="rounded-full border border-canvas-border px-3 text-sm font-medium text-neutral-300 hover:text-white min-h-[44px]"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={onDelete}
-                className="rounded-lg bg-red-600 px-3 text-sm font-semibold text-white hover:bg-red-700 min-h-[44px]"
+                className="rounded-full bg-red-600 px-3 text-sm font-semibold text-white hover:bg-red-700 min-h-[44px]"
               >
                 Hapus
               </button>

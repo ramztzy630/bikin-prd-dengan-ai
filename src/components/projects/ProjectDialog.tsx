@@ -287,7 +287,7 @@ export function ProjectDialog({
                   autoFocus
                   onClick={() => setConfirmDelete(false)}
                   disabled={deleting}
-                  className="px-4 py-2.5 rounded-lg text-sm font-medium text-neutral-300 hover:text-white bg-canvas-card border border-canvas-border hover:border-neutral-600 disabled:opacity-50 transition-colors min-h-[44px]"
+                  className="px-4 py-2.5 rounded-full text-sm font-medium text-neutral-300 hover:text-white bg-canvas-card border border-canvas-border hover:border-neutral-600 disabled:opacity-50 transition-colors min-h-[44px]"
                 >
                   Batal
                 </button>
@@ -295,7 +295,7 @@ export function ProjectDialog({
                   type="button"
                   onClick={handleDelete}
                   disabled={deleting}
-                  className="px-4 py-2.5 rounded-lg text-sm font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 transition-colors min-h-[44px]"
+                  className="px-4 py-2.5 rounded-full text-sm font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 transition-colors min-h-[44px]"
                 >
                   {deleting ? 'Menghapus…' : 'Hapus permanen'}
                 </button>
@@ -308,7 +308,7 @@ export function ProjectDialog({
                   type="button"
                   onClick={() => setConfirmDelete(true)}
                   disabled={busy}
-                  className="-ml-2 px-2 py-2.5 rounded-lg text-sm font-medium text-red-400 hover:text-red-300 disabled:opacity-50 transition-colors min-h-[44px]"
+                  className="-ml-2 px-2 py-2.5 rounded-full text-sm font-medium text-red-400 hover:text-red-300 disabled:opacity-50 transition-colors min-h-[44px]"
                 >
                   Hapus
                 </button>
@@ -317,14 +317,14 @@ export function ProjectDialog({
                 type="button"
                 onClick={handleClose}
                 disabled={busy}
-                className="ml-auto px-4 py-2.5 rounded-lg text-sm font-medium text-neutral-300 hover:text-white bg-canvas-card border border-canvas-border hover:border-neutral-600 transition-colors min-h-[44px]"
+                className="ml-auto px-4 py-2.5 rounded-full text-sm font-medium text-neutral-300 hover:text-white bg-canvas-card border border-canvas-border hover:border-neutral-600 transition-colors min-h-[44px]"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-accent text-neutral-950 hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-[44px]"
+                className="px-5 py-2.5 rounded-full text-sm font-semibold bg-accent text-neutral-950 hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors min-h-[44px]"
               >
                 {submitting ? 'Menyimpan…' : project ? 'Simpan' : 'Buat proyek'}
               </button>
