@@ -1,18 +1,22 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { ClipboardList, FileText, Workflow } from 'lucide-react';
+import { ClipboardList, Download, FileText, SquareCheck, Workflow } from 'lucide-react';
 import { ErrorState, LoadingState } from '@/components/ui';
 import { ApiClientError } from '@/lib/api/client';
 import { listDocuments } from '@/lib/api/documents';
 import { getPlanVersion, listPlans } from '@/lib/api/plans';
 import { getWorkflow } from '@/lib/api/workflow';
+import { TASK_STATUS_LABELS, TASK_STATUSES, taskNodes, taskStatus } from '@/lib/tasks';
+import { selectionFrom, templateFile } from '@/lib/templates';
+import { workflowWritesSettled } from '@/lib/workflowWrites';
 import type { DocumentSummary, GetWorkflowResponse, Plan } from '@/lib/types/api';
 
-type Section = 'plan' | 'workflow' | 'documents';
+type Section = 'plan' | 'workflow' | 'tasks' | 'documents';
 
 interface ProjectOverviewProps {
   projectId: string;
+  description: string | null;
   onOpen: (section: Section) => void;
   onNotFound: () => void;
 }
@@ -24,6 +28,7 @@ interface OverviewData {
 }
 
 async function loadOverview(projectId: string): Promise<OverviewData> {
+  await workflowWritesSettled(projectId);
   const [{ plans }, workflow, { documents }] = await Promise.all([
     listPlans(projectId),
     getWorkflow(projectId),
@@ -81,6 +86,7 @@ const SHEET =
 
 export function ProjectOverview({
   projectId,
+  description,
   onOpen,
   onNotFound,
 }: ProjectOverviewProps) {
@@ -113,6 +119,10 @@ export function ProjectOverview({
   const { plan, workflow, documents } = data;
   const milestones = workflow.nodes.filter((n) => n.node_type === 'milestone');
   const steps = (milestones.length > 0 ? milestones : workflow.nodes).slice(0, 4);
+
+  const tasks = taskNodes(workflow.nodes);
+  const count = (status: string) => tasks.filter((n) => taskStatus(n.data) === status).length;
+  const { starter, design } = selectionFrom(description);
 
   return (
     <div className="flex-1 overflow-y-auto">
@@ -172,6 +182,24 @@ export function ProjectOverview({
           </OverviewCard>
 
           <OverviewCard
+            title="Task"
+            icon={SquareCheck}
+            detail={tasks.length > 0 ? `${count('done')} dari ${tasks.length} selesai` : 'Belum dibuat'}
+            onClick={() => onOpen('tasks')}
+          >
+            <span className={SHEET}>
+              {tasks.length > 0 &&
+                TASK_STATUSES.map((status) => (
+                  <span key={status} className="flex justify-between gap-2">
+                    {TASK_STATUS_LABELS[status]}
+                    <span className="text-neutral-100">{count(status)}</span>
+                  </span>
+                ))}
+            </span>
+          </OverviewCard>
+
+          <OverviewCard
+            wide
             title="Dokumen"
             icon={FileText}
             detail={documents.length > 0 ? `${documents.length} berkas` : 'Belum dibuat'}
@@ -186,6 +214,30 @@ export function ProjectOverview({
             </span>
           </OverviewCard>
         </div>
+        {(starter || design) && (
+          <ul className="mt-3 divide-y divide-canvas-border rounded-3xl border border-canvas-border bg-canvas-card px-4 sm:mt-4">
+            {[starter, design].map(
+              (template) =>
+                template && (
+                  <li key={template.id} className="flex items-center justify-between gap-4 py-2 text-sm">
+                    <span className="min-w-0 truncate text-neutral-200">
+                      {template.kind === 'starter' ? 'Template' : 'Desain'} {template.name}
+                    </span>
+                    <a
+                      href={templateFile(template)}
+                      download={
+                        template.kind === 'starter' ? `starter-${template.id}.zip` : `${template.id}.html`
+                      }
+                      className="flex min-h-[44px] shrink-0 items-center gap-2 text-neutral-300 hover:text-white"
+                    >
+                      <Download aria-hidden className="h-4 w-4" />
+                      Unduh
+                    </a>
+                  </li>
+                )
+            )}
+          </ul>
+        )}
       </div>
     </div>
   );

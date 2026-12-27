@@ -12,6 +12,7 @@ import {
   Pencil,
   Download,
   LayoutGrid,
+  SquareCheck,
 } from 'lucide-react';
 import type { Project, GetProjectResponse } from '@/lib/types/api';
 import { apiFetch, ApiClientError } from '@/lib/api/client';
@@ -23,9 +24,10 @@ import { ProjectOverview } from './ProjectOverview';
 import { PlannerChat } from '@/components/chat/PlannerChat';
 import { PlanView } from '@/components/plan/PlanView';
 import { WorkflowCanvas } from '@/components/workflow/WorkflowCanvas';
+import { TaskBoard } from '@/components/tasks/TaskBoard';
 import { DocumentsView } from '@/components/documents/DocumentsView';
 
-export type TabKey = 'chat' | 'overview' | 'plan' | 'workflow' | 'documents';
+export type TabKey = 'chat' | 'overview' | 'plan' | 'workflow' | 'tasks' | 'documents';
 
 const MODES = [
   { key: 'chat', label: 'Chat', icon: Sparkles },
@@ -36,6 +38,7 @@ const SECTIONS = [
   { key: 'overview', label: 'Ringkasan', icon: LayoutGrid },
   { key: 'plan', label: 'Plan', icon: ClipboardList },
   { key: 'workflow', label: 'Alur Kerja', icon: Workflow },
+  { key: 'tasks', label: 'Task', icon: SquareCheck },
   { key: 'documents', label: 'Dokumen', icon: FileText },
 ] as const;
 
@@ -254,6 +257,7 @@ export function ProjectWorkspace({
               {section === 'overview' && (
                 <ProjectOverview
                   projectId={project.id}
+                  description={project.description}
                   onOpen={openSection}
                   onNotFound={handleNotFound}
                 />
@@ -269,6 +273,13 @@ export function ProjectWorkspace({
                 <WorkflowCanvas
                   projectId={project.id}
                   onGoToPlan={() => openSection('plan')}
+                  onNotFound={handleNotFound}
+                />
+              )}
+              {section === 'tasks' && (
+                <TaskBoard
+                  projectId={project.id}
+                  onGoToWorkflow={() => openSection('workflow')}
                   onNotFound={handleNotFound}
                 />
               )}

@@ -150,7 +150,9 @@ export async function sendMessage(
   await checkRateLimit();
 
   let history: ProjectMessage[];
+  let project;
   try {
+    project = await repo.getProject(userId, projectId);
     history = await repo.listRecent(
       userId,
       projectId,
@@ -160,8 +162,11 @@ export async function sendMessage(
     throw mapDbError(error, 'read');
   }
 
+  if (!project) throw toApiError('NOT_FOUND');
+  const context = project;
+
   const assistantText = await completeWithSafeErrors(() =>
-    ciora.complete(buildMessagePrompt(history, trimmed))
+    ciora.complete(buildMessagePrompt(history, trimmed, context))
   );
 
   if (assistantText.trim().length === 0) {

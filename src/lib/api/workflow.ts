@@ -1,8 +1,10 @@
 import { apiFetch } from './client.ts';
+import type { TaskStatus } from '../tasks.ts';
 import type {
   GetWorkflowResponse,
   NodeType,
   SaveWorkflowRequest,
+  WorkflowNode,
 } from '../types/api.ts';
 
 type WorkflowNodeInput = {
@@ -130,5 +132,16 @@ export async function saveWorkflow(
   return apiFetch<GetWorkflowResponse>(
     `/api/projects/${encodeURIComponent(projectId)}/workflow`,
     { method: 'PUT', body: JSON.stringify(graph) }
+  );
+}
+
+export async function updateTaskStatus(
+  projectId: string,
+  nodeKey: string,
+  status: TaskStatus
+): Promise<{ node: WorkflowNode }> {
+  return apiFetch<{ node: WorkflowNode }>(
+    `/api/projects/${encodeURIComponent(projectId)}/workflow/nodes/${encodeURIComponent(nodeKey)}`,
+    { method: 'PATCH', body: JSON.stringify({ status }) }
   );
 }

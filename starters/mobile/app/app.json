@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Catatan",
+    "slug": "catatan",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": { "bundleIdentifier": "id.contoh.catatan" },
+    "android": { "package": "id.contoh.catatan" },
+    "plugins": ["expo-secure-store"]
+  }
+}

@@ -1,19 +1,37 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowUp, Loader2, MessageCircle, SquarePen } from 'lucide-react';
+import { ArrowUp, Loader2, MessageCircle, SquarePen, X } from 'lucide-react';
 import { FolderTab } from '@/components/ui';
 import { createProject } from '@/lib/api/projects';
 import { storeIdeaDraft } from '@/lib/ideaDraft';
+import { describeSelection, type Template, type TemplateSelection } from '@/lib/templates';
 import { LIMITS, projectNameFromIdea } from '@/lib/validation/projectInput';
 
 /** Creates a project from one sentence and opens its chat. */
-export function IdeaComposer({ onOpenForm }: { onOpenForm: () => void }) {
+export function IdeaComposer({
+  selection,
+  onRemove,
+  onOpenForm,
+}: {
+  selection: TemplateSelection;
+  onRemove: (kind: Template['kind']) => void;
+  onOpenForm: () => void;
+}) {
   const router = useRouter();
   const [idea, setIdea] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(false);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const templates = [selection.starter, selection.design].filter((t) => t !== undefined);
+
+  // A template was just attached further down the page: go back to the idea.
+  useEffect(() => {
+    if (!selection.starter && !selection.design) return;
+    fieldRef.current?.focus({ preventScroll: true });
+    fieldRef.current?.scrollIntoView({ block: 'center' });
+  }, [selection]);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -25,6 +43,7 @@ export function IdeaComposer({ onOpenForm }: { onOpenForm: () => void }) {
       const project = await createProject({
         name: projectNameFromIdea(text),
         idea: text,
+        description: describeSelection(selection),
       });
       storeIdeaDraft(project.id, text);
       router.push(`/projects/${project.id}`);
@@ -54,7 +73,29 @@ export function IdeaComposer({ onOpenForm }: { onOpenForm: () => void }) {
         onSubmit={handleSubmit}
         className="rounded-3xl rounded-tl-none border border-canvas-border bg-canvas-surface p-3 focus-within:border-neutral-600"
       >
+        {templates.length > 0 && (
+          <ul className="flex flex-wrap gap-2 px-1 pb-1">
+            {templates.map((template) => (
+              <li
+                key={template.kind}
+                className="flex items-center rounded-full border border-canvas-border bg-canvas-card pl-4 text-sm text-neutral-200"
+              >
+                {template.kind === 'starter' ? 'Template' : 'Desain'} {template.name}
+                <button
+                  type="button"
+                  onClick={() => onRemove(template.kind)}
+                  disabled={submitting}
+                  aria-label={`Lepas ${template.name}`}
+                  className="flex h-11 w-11 items-center justify-center text-neutral-400 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <textarea
+          ref={fieldRef}
           value={idea}
           onChange={(e) => setIdea(e.target.value)}
           maxLength={LIMITS.ideaMax}

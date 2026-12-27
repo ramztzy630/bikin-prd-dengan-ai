@@ -111,6 +111,7 @@ function fakeRepo(overrides: Partial<WorkflowRepo> = {}): WorkflowRepo {
       edges: [],
       viewport: null,
     }),
+    patchNodeData: async () => null,
     saveWorkflow: async () => {},
     ...overrides,
   };

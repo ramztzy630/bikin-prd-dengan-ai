@@ -9,6 +9,8 @@ const config: Config = {
   darkMode: 'class',
   theme: {
     extend: {
+      keyframes: { shelf: { to: { transform: 'translateX(-50%)' } } },
+      animation: { shelf: 'shelf 60s linear infinite' },
       borderRadius: {
         lg: '1rem',
       },

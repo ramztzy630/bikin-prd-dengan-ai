@@ -124,6 +124,7 @@ function fakeRepo(overrides: Partial<WorkflowRepo> = {}): {
       log.order.push('readGraph');
       return { nodes: [], edges: [], viewport: null };
     },
+    patchNodeData: async () => null,
     saveWorkflow: async (_userId, _projectId, nodes, edges) => {
       log.order.push('saveWorkflow');
       log.saved.push({ nodes, edges });
@@ -372,6 +373,7 @@ describe('workflow service from-plan', () => {
     assert.deepEqual(log.order, [
       'projectExists',
       'getPlanByVersion',
+      'readGraph',
       'saveWorkflow',
       'readGraph',
     ]);

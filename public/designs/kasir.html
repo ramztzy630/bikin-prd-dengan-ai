@@ -1,0 +1,19 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kasir Warung</title><style>
+*{box-sizing:border-box;margin:0}body{font:500 16px/1.4 "Trebuchet MS",Verdana,sans-serif;background:#eef1ec;color:#14261b}
+.app{display:grid;grid-template-columns:1fr 380px;min-height:100vh}
+main{padding:28px;min-width:0}header{display:flex;justify-content:space-between;align-items:end;margin-bottom:22px}h1{font-size:30px;letter-spacing:-.5px}
+.shift{color:#52665a}.cats{display:flex;gap:22px;border-bottom:2px solid #cfd8cd;margin-bottom:22px;overflow:auto}.cats a{padding:10px 0;color:#52665a;text-decoration:none;white-space:nowrap}.cats a.on{color:#14532d;box-shadow:0 2px #14532d;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.p{background:#fff;border:0;border-radius:10px;padding:14px;text-align:left;font:inherit;color:inherit;min-height:124px;display:flex;flex-direction:column}
+.p b{font-size:17px}.p span{margin-top:auto;font-size:19px;font-weight:700;color:#14532d}.p small{color:#6b7d70}.p.sel{background:#f5c518}.p.sel small,.p.sel span{color:#14261b}
+aside{background:#14532d;color:#fff;padding:28px;display:flex;flex-direction:column}.rc{background:#fff;color:#14261b;padding:22px;flex:1;border-radius:4px 4px 0 0;font-family:"Courier New",monospace;font-weight:600}
+.rc h2{font-size:17px;border-bottom:2px dashed #aab8ac;padding-bottom:12px;margin-bottom:12px}.l{display:flex;justify-content:space-between;gap:12px;padding:7px 0}.l i{font-style:normal;color:#5d6f62}
+.tot{border-top:2px dashed #aab8ac;margin-top:12px;padding-top:14px;font-size:26px;font-weight:700}.pay{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px}.pay button{font:700 17px inherit;font-family:inherit;padding:17px;border-radius:10px;border:2px solid #fff;background:none;color:#fff}.pay .go{grid-column:1/-1;background:#f5c518;border-color:#f5c518;color:#14261b;font-size:20px}
+@media(max-width:900px){.app{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}main,aside{padding:18px}}
+</style></head><body><div class="app"><main><header><h1>Warung Bu Tini</h1><span class="shift">Kasir: Dewi</span></header>
+<nav class="cats"><a class="on" href="#">Semua</a><a href="#">Minuman</a><a href="#">Sembako</a><a href="#">Mi dan bumbu</a><a href="#">Jajanan</a></nav>
+<div class="grid">
+<button class="p sel"><b>Beras 5 kg</b><small>stok 14</small><span>72.000</span></button><button class="p"><b>Gula 1 kg</b><small>stok 22</small><span>17.500</span></button><button class="p sel"><b>Minyak 1 L</b><small>stok 9</small><span>19.000</span></button><button class="p"><b>Telur 1 kg</b><small>stok 6</small><span>28.000</span></button>
+<button class="p"><b>Kopi saset</b><small>stok 80</small><span>2.000</span></button><button class="p sel"><b>Teh botol</b><small>stok 31</small><span>4.500</span></button><button class="p"><b>Air 600 ml</b><small>stok 48</small><span>3.500</span></button><button class="p"><b>Mi goreng</b><small>stok 65</small><span>3.200</span></button>
+<button class="p"><b>Kecap</b><small>stok 12</small><span>9.000</span></button><button class="p"><b>Garam</b><small>stok 18</small><span>3.000</span></button><button class="p"><b>Kerupuk</b><small>stok 25</small><span>1.000</span></button><button class="p"><b>Sabun cuci</b><small>stok 10</small><span>6.500</span></button>
+</div></main><aside><div class="rc"><h2>Struk 0148</h2><div class="l"><span>Beras 5 kg<br><i>1 x 72.000</i></span><span>72.000</span></div><div class="l"><span>Minyak 1 L<br><i>2 x 19.000</i></span><span>38.000</span></div><div class="l"><span>Teh botol<br><i>3 x 4.500</i></span><span>13.500</span></div><div class="l tot"><span>Total</span><span>123.500</span></div></div>
+<div class="pay"><button>QRIS</button><button>Utang</button><button class="go">Bayar tunai</button></div></aside></div></body></html>

@@ -5,6 +5,7 @@ import type { Edge, Node } from '@xyflow/react';
 import { X } from 'lucide-react';
 import { NODE_TYPE_LABELS, type WorkflowNodeData } from './WorkflowNodeComponent';
 import { canConnect, UNTITLED_NODE } from '@/lib/api/workflow';
+import { TASK_STATUS_LABELS, TASK_STATUSES, taskStatus } from '@/lib/tasks';
 import type { NodeType } from '@/lib/types/api';
 
 type FlowNode = Node<WorkflowNodeData>;
@@ -133,6 +134,25 @@ export function NodePanel({
             </select>
           </label>
         </div>
+
+        {node.data.node_type !== 'milestone' && (
+          <label className={LABEL_CLASS}>
+            Status
+            <select
+              value={taskStatus(node.data.extra)}
+              onChange={(e) =>
+                onChange({ extra: { ...node.data.extra, status: e.target.value } })
+              }
+              className={FIELD_CLASS}
+            >
+              {TASK_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {TASK_STATUS_LABELS[status]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <section className="space-y-2">
           <h3 className="text-sm font-medium text-neutral-300">Sambungan</h3>

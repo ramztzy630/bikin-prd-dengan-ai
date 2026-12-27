@@ -38,6 +38,7 @@ function fakeRepo(
   overrides: Partial<MessagesRepo> = {}
 ): MessagesRepo {
   return {
+    getProject: async () => ({ name: 'Kasir', idea: 'Kasir warung', description: 'Template: SaaS.' }),
     projectExists: async () => {
       log.order.push('projectExists');
       return true;

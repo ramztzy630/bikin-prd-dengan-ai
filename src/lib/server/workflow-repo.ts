@@ -22,6 +22,13 @@ export interface WorkflowRepo {
     version: number
   ): Promise<Plan | null>;
   readGraph(userId: string, projectId: string): Promise<WorkflowGraph>;
+  /** Merges `patch` into one node's data. Returns null when the node is gone. */
+  patchNodeData(
+    userId: string,
+    projectId: string,
+    nodeKey: string,
+    patch: Record<string, unknown>
+  ): Promise<WorkflowNode | null>;
   saveWorkflow(
     userId: string,
     projectId: string,
@@ -91,6 +98,29 @@ export function createSupabaseWorkflowRepo(
           (project.data as { workflow_viewport: WorkflowViewport | null } | null)
             ?.workflow_viewport ?? null,
       };
+    },
+
+    async patchNodeData(userId, projectId, nodeKey, patch) {
+      const current = await client
+        .from('workflow_nodes')
+        .select('data')
+        .eq('project_id', projectId)
+        .eq('user_id', userId)
+        .eq('node_key', nodeKey)
+        .maybeSingle();
+      if (current.error) throw current.error;
+      if (!current.data) return null;
+
+      const { data, error } = await client
+        .from('workflow_nodes')
+        .update({ data: { ...current.data.data, ...patch } })
+        .eq('project_id', projectId)
+        .eq('user_id', userId)
+        .eq('node_key', nodeKey)
+        .select('*')
+        .maybeSingle();
+      if (error) throw error;
+      return (data as WorkflowNode | null) ?? null;
     },
 
     async saveWorkflow(userId, projectId, nodes, edges) {

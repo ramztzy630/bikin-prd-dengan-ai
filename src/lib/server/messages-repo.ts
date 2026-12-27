@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { MessagePromptProject } from './ai/prompts/messages.ts';
 import type { MessageRole, ProjectMessage } from '../types/api.ts';
 
 export interface MessageInsertRow {
@@ -7,6 +8,7 @@ export interface MessageInsertRow {
 }
 
 export interface MessagesRepo {
+  getProject(userId: string, projectId: string): Promise<MessagePromptProject | null>;
   projectExists(userId: string, projectId: string): Promise<boolean>;
   list(userId: string, projectId: string, limit: number): Promise<ProjectMessage[]>;
   listRecent(
@@ -25,6 +27,17 @@ export function createSupabaseMessagesRepo(
   client: SupabaseClient
 ): MessagesRepo {
   return {
+    async getProject(userId, projectId) {
+      const { data, error } = await client
+        .from('projects')
+        .select('name, idea, description')
+        .eq('id', projectId)
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (error) throw error;
+      return data as MessagePromptProject | null;
+    },
+
     async projectExists(userId, projectId) {
       const { data, error } = await client
         .from('projects')

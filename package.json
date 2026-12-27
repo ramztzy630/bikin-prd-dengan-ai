@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "starters": "node --experimental-strip-types scripts/build-starters.ts",
+    "predev": "npm run starters",
     "dev": "next dev",
+    "prebuild": "npm run starters",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TASK_STATUSES } from '../tasks.ts';
 import { LIMITS } from '../validation/projectInput.ts';
 import type {
   DocumentType,
@@ -128,6 +129,10 @@ export const SaveWorkflowRequestSchema = z.strictObject({
 
 export const WorkflowFromPlanRequestSchema = z.strictObject({
   version: z.number().int().positive(),
+});
+
+export const UpdateTaskStatusRequestSchema = z.strictObject({
+  status: z.enum(TASK_STATUSES),
 });
 
 const documentTypes = z

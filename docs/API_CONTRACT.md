@@ -589,6 +589,20 @@ Behavior:
 
 Success `200`: same response shape as `GET /api/projects/{projectId}/workflow`.
 
+Task status (`data.status`) is kept for nodes whose key and title did not change.
+
+### 7.4 `PATCH /api/projects/{projectId}/workflow/nodes/{nodeKey}`
+
+Set the status of one task. Other fields and other keys in `data` are untouched.
+
+Request:
+
+```ts
+{ status: 'todo' | 'doing' | 'done' | 'failed' }
+```
+
+Success `200`: `{ node: WorkflowNode }`. Unknown or unowned nodes return `404 NOT_FOUND`; any other status returns `422 VALIDATION_ERROR`.
+
 Errors: `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `404 NOT_FOUND`, `413 PAYLOAD_TOO_LARGE`, `422 VALIDATION_ERROR`, `500 INTERNAL_ERROR`.
 
 ---

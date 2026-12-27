@@ -32,6 +32,7 @@ import {
   workflowErrorMessage,
 } from '@/lib/api/workflow';
 import { listPlans } from '@/lib/api/plans';
+import { trackWorkflowWrite, workflowWritesSettled } from '@/lib/workflowWrites';
 import { createAutosaver, type SaveStatus } from '@/lib/autosave';
 import type {
   GetWorkflowResponse,
@@ -59,10 +60,6 @@ const SAVE_STATUS_LABELS: Record<SaveStatus, string> = {
   saved: 'Tersimpan',
   error: 'Gagal menyimpan.',
 };
-
-// Saves still running after the canvas unmounts (tab switch). The next mount
-// waits for them so it never loads a graph older than the last edit.
-const leavingSaves = new Map<string, Promise<void>>();
 
 const CANVAS_HEIGHT = 'min-h-0 flex-1';
 
@@ -155,10 +152,7 @@ export function WorkflowCanvas({
     return () => {
       window.removeEventListener('beforeunload', warnUnsaved);
       if (!saver.isDirty()) return;
-      const leaving = saver.flush().finally(() => {
-        if (leavingSaves.get(projectId) === leaving) leavingSaves.delete(projectId);
-      });
-      leavingSaves.set(projectId, leaving);
+      void trackWorkflowWrite(projectId, saver.flush());
     };
   }, [saver, projectId]);
 
@@ -177,7 +171,7 @@ export function WorkflowCanvas({
     setLoading(true);
     setError(null);
     try {
-      await leavingSaves.get(projectId);
+      await workflowWritesSettled(projectId);
       const [data, list] = await Promise.all([
         getWorkflow(projectId),
         listPlans(projectId),

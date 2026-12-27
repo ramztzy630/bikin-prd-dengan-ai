@@ -1,0 +1,15 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kedai Kopi</title><style>
+*{box-sizing:border-box;margin:0}body{font:18px/1.6 Georgia,"Times New Roman",serif;background:#f3e9d8;color:#2b1a12}a{color:inherit}
+nav{display:flex;gap:28px;padding:22px 40px;border-bottom:1px solid #2b1a12;font-size:17px}nav b{margin-right:auto}
+.hero{display:grid;grid-template-columns:1.25fr 1fr}.hero>div{padding:48px 40px}h1{font-size:clamp(58px,9.4vw,136px);line-height:.88;font-weight:400;letter-spacing:-.045em;margin-bottom:32px}h1 em{color:#a63d2a}
+.hero p{max-width:32ch;font-size:20px}.cta{display:inline-block;margin-top:26px;background:#a63d2a;color:#fff8ec;padding:14px 26px;text-decoration:none}
+.art{background:#a63d2a;padding:0!important;display:grid;place-items:center;min-height:420px}.art svg{width:min(78%,400px)}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:0 64px;padding:56px 40px;border-top:1px solid #2b1a12}.menu h2{grid-column:1/-1;font-size:44px;font-weight:400;margin-bottom:12px}
+.menu div{display:flex;align-items:baseline;gap:10px;padding:12px 0;font-size:21px}.menu div i{flex:1;border-bottom:2px dotted #2b1a12;opacity:.5}
+footer{background:#2b1a12;color:#f3e9d8;padding:40px;display:flex;flex-wrap:wrap;gap:20px 80px}
+@media(max-width:760px){.hero,.menu{grid-template-columns:1fr}nav,.menu,footer,.hero>div{padding-left:20px;padding-right:20px}nav a:nth-of-type(2){display:none}}
+</style></head><body><nav><b>Kedai Sore</b><a href="#menu">Menu</a><a href="#lokasi">Lokasi</a></nav>
+<section class="hero"><div><h1>Kopi tubruk, <em>pelan</em> saja.</h1><p>Biji Temanggung digiling saat dipesan. Duduk sampai ampasnya turun.</p><a class="cta" href="#menu">Lihat menu</a></div>
+<div class="art"><svg viewBox="0 0 400 400" fill="none"><circle cx="200" cy="215" r="168" fill="#f3e9d8"/><circle cx="200" cy="215" r="134" fill="#e2d0b2"/><path d="M328 180c60-18 78 74 4 78" stroke="#f3e9d8" stroke-width="26"/><circle cx="200" cy="215" r="112" fill="#2b1a12"/><path d="M112 226c30-42 70 26 104-8s44-32 86-8" stroke="#7a4a2c" stroke-width="9" stroke-linecap="round"/><path d="M136 268c30-22 52 12 82-4s36-14 54-6" stroke="#7a4a2c" stroke-width="7" stroke-linecap="round"/></svg></div></section>
+<section class="menu" id="menu"><h2>Papan harga</h2><div>Tubruk<i></i>12</div><div>Pisang goreng<i></i>10</div><div>Kopi susu<i></i>18</div><div>Roti bakar srikaya<i></i>16</div><div>Es kopi aren<i></i>20</div><div>Singkong keju<i></i>14</div></section>
+<footer id="lokasi"><span>Jalan Melati 8, Magelang</span><span>Buka 15.00 sampai 23.00, Senin libur</span></footer></body></html>

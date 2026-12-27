@@ -34,6 +34,7 @@ function message(
 
 function fakeRepo(overrides: Partial<MessagesRepo> = {}): MessagesRepo {
   return {
+    getProject: async () => ({ name: 'Kasir', idea: 'Kasir warung', description: 'Template: SaaS.' }),
     projectExists: async () => true,
     list: async () => [message('user', 'hello', 'a')],
     listRecent: async () => [],

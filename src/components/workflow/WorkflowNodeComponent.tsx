@@ -4,6 +4,7 @@ import React, { memo, useContext } from 'react';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { PhaseNamesContext } from './phase-names';
 import { UNTITLED_NODE, type CanvasNode } from '@/lib/api/workflow';
+import { TASK_STATUS_LABELS, taskStatus } from '@/lib/tasks';
 import type { NodeType } from '@/lib/types/api';
 
 export type WorkflowNodeData = CanvasNode['data'];
@@ -24,6 +25,8 @@ export const WorkflowNodeComponent = memo(function WorkflowNodeComponent(
   { data, selected }: NodeProps<Node<WorkflowNodeData>>
 ) {
   const phases = useContext(PhaseNamesContext);
+
+  const status = taskStatus(data.extra);
 
   const phaseNumber =
     data.node_type === 'milestone' && data.phase
@@ -50,6 +53,7 @@ export const WorkflowNodeComponent = memo(function WorkflowNodeComponent(
           )}
           <span className="text-[10px] text-neutral-400 truncate">
             {NODE_TYPE_LABELS[data.node_type]}
+            {data.node_type !== 'milestone' && status !== 'todo' && `, ${TASK_STATUS_LABELS[status].toLowerCase()}`}
           </span>
         </div>
         {data.phase && data.node_type !== 'milestone' && (

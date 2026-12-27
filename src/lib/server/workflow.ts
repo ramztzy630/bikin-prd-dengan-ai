@@ -7,7 +7,9 @@ import {
   requireJsonContentType,
 } from './http.ts';
 import {
+  NODE_KEY_PATTERN,
   SaveWorkflowRequestSchema,
+  UpdateTaskStatusRequestSchema,
   WorkflowFromPlanRequestSchema,
   toZodFieldDetails,
 } from './schemas.ts';
@@ -22,8 +24,10 @@ import {
   type WorkflowGraph,
   type WorkflowRepo,
 } from './workflow-repo.ts';
+import { taskStatus, type TaskStatus } from '../tasks.ts';
 import type {
   WorkflowEdgeInput,
+  WorkflowNode,
   WorkflowNodeInput,
 } from '../types/api.ts';
 
@@ -192,7 +196,40 @@ export async function workflowFromPlan(
   }
 
   const graph = buildWorkflowFromPlan(parsed.data);
+
+  // Rebuilding keeps the progress of tasks that are still the same.
+  let current: WorkflowResponse;
+  try {
+    current = await repo.readGraph(userId, projectId);
+  } catch (error) {
+    throw mapDbError(error, 'read');
+  }
+  const previous = new Map(current.nodes.map((node) => [node.node_key, node]));
+  for (const node of graph.nodes) {
+    const before = previous.get(node.node_key);
+    if (before?.title === node.title && taskStatus(before.data) !== 'todo') {
+      node.data = { status: taskStatus(before.data) };
+    }
+  }
   return applyGraph(repo, userId, projectId, graph.nodes, graph.edges);
+}
+
+export async function setTaskStatus(
+  repo: WorkflowRepo,
+  userId: string,
+  projectId: string,
+  nodeKey: string,
+  status: TaskStatus
+): Promise<{ node: WorkflowNode }> {
+  await assertOwned(repo, userId, projectId);
+  let node: WorkflowNode | null;
+  try {
+    node = await repo.patchNodeData(userId, projectId, nodeKey, { status });
+  } catch (error) {
+    throw mapDbError(error, 'write');
+  }
+  if (!node) throw toApiError('NOT_FOUND');
+  return { node };
 }
 
 const ProjectIdSchema = z.string().uuid();
@@ -351,4 +388,47 @@ export function createWorkflowFromPlanHandlers(
   }
 
   return { POST };
+}
+
+export function createTaskStatusHandlers(deps: WorkflowHandlerDeps = defaultDeps) {
+  async function PATCH(
+    request: Request,
+    context: { params: Promise<{ projectId: string; nodeKey: string }> }
+  ): Promise<Response> {
+    const requestId = generateRequestId();
+    try {
+      const { userId, repo } = await deps.resolve();
+
+      const id = await projectIdFrom(context);
+      if (!id) return invalidProjectId(requestId);
+
+      const { nodeKey } = await context.params;
+      if (!NODE_KEY_PATTERN.test(nodeKey)) {
+        return errorResponse(toApiError('NOT_FOUND'), requestId);
+      }
+
+      const typeError = requireJsonContentType(request);
+      if (typeError) return errorResponse(typeError, requestId);
+
+      const body = await readJsonBody(request);
+      if (!body.ok) return errorResponse(body.error, requestId);
+
+      const parsed = UpdateTaskStatusRequestSchema.safeParse(body.data);
+      if (!parsed.success) {
+        return errorResponse(
+          toApiError('VALIDATION_ERROR', {
+            details: toZodFieldDetails(parsed.error.issues),
+          }),
+          requestId
+        );
+      }
+
+      const result = await setTaskStatus(repo, userId, id, nodeKey, parsed.data.status);
+      return json(result, requestId, 200);
+    } catch (error) {
+      return errorResponse(asApiError(error), requestId);
+    }
+  }
+
+  return { PATCH };
 }
