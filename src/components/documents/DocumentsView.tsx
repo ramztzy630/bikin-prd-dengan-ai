@@ -292,7 +292,7 @@ export function DocumentsView({ projectId, onNotFound }: DocumentsViewProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col divide-y divide-canvas-border md:flex-row md:divide-x md:divide-y-0">
       {/* Sidebar: Documents list */}
-      <aside className="w-full shrink-0 overflow-x-auto p-3 [scrollbar-width:none] md:w-72 md:overflow-y-auto md:p-4">
+      <aside className="w-full shrink-0 overflow-x-auto p-3 [scrollbar-width:none] md:w-52 xl:w-64 md:overflow-y-auto md:p-4">
         <div className="flex gap-2 md:flex-col md:gap-1">
           {documents.map((doc) => {
             const isSelected = doc.id === selectedId;

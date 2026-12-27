@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { Project, GetProjectResponse } from '@/lib/types/api';
 import { apiFetch, ApiClientError } from '@/lib/api/client';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import { exportDocuments } from '@/lib/api/documents';
 import { LoadingState, ErrorState, NotFoundState, PillTabs } from '@/components/ui';
 import { ProjectDialog } from './ProjectDialog';
@@ -64,6 +65,8 @@ export function ProjectWorkspace({
   const [lastSection, setLastSection] = useState<SectionKey>(
     initialTab === 'chat' ? 'overview' : initialTab
   );
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const section = activeTab === 'chat' ? lastSection : activeTab;
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const router = useRouter();
@@ -183,7 +186,7 @@ export function ProjectWorkspace({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]">
-      <header className="mx-auto flex w-full max-w-7xl shrink-0 items-center gap-1 px-2 py-2 sm:px-6">
+      <header className="mx-auto flex w-full max-w-[1600px] shrink-0 items-center gap-1 px-2 py-2 lg:px-4">
         <Link
           href="/dashboard"
           aria-label="Kembali ke proyek"
@@ -219,55 +222,63 @@ export function ProjectWorkspace({
         </p>
       )}
 
-      <div className="flex shrink-0 flex-col items-center gap-3 px-2 pb-3 sm:px-6 md:flex-row md:justify-center">
-        <PillTabs
-          tabs={MODES}
-          active={activeTab === 'chat' ? 'chat' : 'project'}
-          onSelect={(mode) => setActiveTab(mode === 'chat' ? 'chat' : lastSection)}
-          label="Mode proyek"
-        />
-        {activeTab !== 'chat' && (
+      {!wide && (
+        <div className="flex shrink-0 justify-center px-2 pb-3">
           <PillTabs
-            tabs={SECTIONS}
-            active={activeTab}
-            onSelect={openSection}
-            label="Bagian proyek"
+            tabs={MODES}
+            active={activeTab === 'chat' ? 'chat' : 'project'}
+            onSelect={(mode) => setActiveTab(mode === 'chat' ? 'chat' : lastSection)}
+            label="Mode proyek"
           />
-        )}
-      </div>
-
-      {activeTab === 'chat' ? (
-        <PlannerChat projectId={project.id} onNotFound={handleNotFound} />
-      ) : (
-        <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col px-2 pb-2 sm:px-6 sm:pb-6">
-          <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-canvas-border bg-canvas-surface">
-            {activeTab === 'overview' && (
-              <ProjectOverview
-                projectId={project.id}
-                onOpen={openSection}
-                onNotFound={handleNotFound}
-              />
-            )}
-            {activeTab === 'plan' && (
-              <PlanView
-                projectId={project.id}
-                projectName={project.name}
-                onNotFound={handleNotFound}
-              />
-            )}
-            {activeTab === 'workflow' && (
-              <WorkflowCanvas
-                projectId={project.id}
-                onGoToPlan={() => openSection('plan')}
-                onNotFound={handleNotFound}
-              />
-            )}
-            {activeTab === 'documents' && (
-              <DocumentsView projectId={project.id} onNotFound={handleNotFound} />
-            )}
-          </div>
         </div>
       )}
+
+      {/* Wide screens show the chat and the plan side by side */}
+      <div className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 lg:gap-3 lg:px-4 lg:pb-4">
+        {(wide || activeTab === 'chat') && (
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:w-[34%] lg:flex-none">
+            <PlannerChat projectId={project.id} onNotFound={handleNotFound} />
+          </div>
+        )}
+        {(wide || activeTab !== 'chat') && (
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 px-2 pb-2 sm:px-6 sm:pb-6 lg:p-0">
+            <div className="flex shrink-0 justify-center lg:justify-start">
+              <PillTabs
+                tabs={SECTIONS}
+                active={section}
+                onSelect={openSection}
+                label="Bagian proyek"
+              />
+            </div>
+            <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-canvas-border bg-canvas-surface">
+              {section === 'overview' && (
+                <ProjectOverview
+                  projectId={project.id}
+                  onOpen={openSection}
+                  onNotFound={handleNotFound}
+                />
+              )}
+              {section === 'plan' && (
+                <PlanView
+                  projectId={project.id}
+                  projectName={project.name}
+                  onNotFound={handleNotFound}
+                />
+              )}
+              {section === 'workflow' && (
+                <WorkflowCanvas
+                  projectId={project.id}
+                  onGoToPlan={() => openSection('plan')}
+                  onNotFound={handleNotFound}
+                />
+              )}
+              {section === 'documents' && (
+                <DocumentsView projectId={project.id} onNotFound={handleNotFound} />
+              )}
+            </div>
+          </div>
+        )}
+      </div>
 
       {editing && (
         <ProjectDialog
